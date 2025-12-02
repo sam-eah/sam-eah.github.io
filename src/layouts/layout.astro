@@ -31,13 +31,29 @@ import BasicScripts from '~/components/BasicScripts.astro';
 
 <script is:inline client:load>
   const wrapper = document.querySelector('.spotlight-wrapper');
+  let targetMouseX = 0;
+  let targetMouseY = 0;
+  let currentMouseX = 0;
+  let currentMouseY = 0;
 
   window.addEventListener('mousemove', (e) => {
-    if (wrapper) {
-      wrapper.style.setProperty('--mouse-x', `${e.clientX}px`);
-      wrapper.style.setProperty('--mouse-y', `${e.clientY}px`);
-    }
+    targetMouseX = e.clientX;
+    targetMouseY = e.clientY;
   });
+
+  function animateMousePosition() {
+    currentMouseX += (targetMouseX - currentMouseX) * 0.1; // Smooth transition with easing
+    currentMouseY += (targetMouseY - currentMouseY) * 0.1;
+
+    if (wrapper) {
+      wrapper.style.setProperty('--mouse-x', `${currentMouseX}px`);
+      wrapper.style.setProperty('--mouse-y', `${currentMouseY}px`);
+    }
+
+    requestAnimationFrame(animateMousePosition);
+  }
+
+  animateMousePosition();
 </script>
 
 
