@@ -36,7 +36,7 @@
           </div>
 
           <h3
-            class="text-xl mt-1 sm:mt-1 md:mt-1 lg:mt-1 xl:mt-1 font-bold text-gray-900 dark:text-white group-hover:text-purple-600 dark:group-hover:text-purple-400 leading-tight"
+            class="text-xl mt-1 sm:mt-1 md:mt-1 lg:mt-1 xl:mt-1 font-bold text-gray-900 dark:text-white group-hover:text-red-600 dark:group-hover:text-red-400 leading-tight"
           >
             {position}
           </h3>
@@ -47,21 +47,21 @@
         >
           {#if company}
             <div class="flex items-center gap-2">
-              <span class="text-purple-500">💼</span>
+              <span class="text-red-500">💼</span>
               <span class="font-medium">{company}</span>
             </div>
           {/if}
 
           {#if location}
             <div class="flex items-center gap-2">
-              <span class="text-purple-500">📍</span>
+              <span class="text-red-500">📍</span>
               <span>{location}</span>
             </div>
           {/if}
 
           {#if dates}
             <span
-              class="inline-flex items-center text-sm font-medium text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-900/20 px-3 py-1 rounded-full"
+              class="inline-flex items-center text-sm font-medium text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-3 py-1 rounded-full"
             >
               📅 {dates}
             </span>
@@ -90,7 +90,7 @@
                 <li
                   class="flex items-start gap-3 text-gray-700 dark:text-gray-300"
                 >
-                  <span class="text-purple-500 mt-1 flex-shrink-0">•</span>
+                  <span class="text-red-500 mt-1 flex-shrink-0">•</span>
                   <span class="leading-relaxed">{task}</span>
                 </li>
               {/each}

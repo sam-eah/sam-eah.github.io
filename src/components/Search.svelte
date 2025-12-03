@@ -74,7 +74,7 @@
     class="flex items-center justify-center w-8 h-8 rounded-full shadow-sm
            bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-gray-100
            transition-colors duration-200 hover:scale-105 active:scale-95
-           hover:text-purple-800 dark:hover:text-purple-300"
+           hover:text-red-800 dark:hover:text-red-300"
   >
     <!-- Magnifying glass SVG -->
     <svg
@@ -126,7 +126,7 @@
       bind:value={query}
       placeholder="Search posts..."
       class="w-full px-4 py-3 mb-4 border border-gray-300 dark:border-gray-700 rounded-lg
-             focus:outline-none focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400
+             focus:outline-none focus:ring-2 focus:ring-yellow-500 dark:focus:ring-yellow-400
              bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100
              placeholder-gray-500 dark:placeholder-gray-400 transition duration-200"
       autofocus

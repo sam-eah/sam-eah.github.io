@@ -66,7 +66,7 @@ We'll use a component to display a user:
 
 <style>
 	a {
-		color: inherit; /* blue colors for links too */
+		color: inherit; /* yellow colors for links too */
 		text-decoration: inherit; /* no underline */
 	}
 	.card {
@@ -76,7 +76,7 @@ We'll use a component to display a user:
 	}
 
 	.name {
-		color: darkblue;
+		color: darkorange;
 	}
 
 	.email {
