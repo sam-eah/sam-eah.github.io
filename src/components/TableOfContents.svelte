@@ -32,7 +32,7 @@
 </script>
 
 {#if tocHeadings.length > 0}
-  <nav class="toc-sidebar bg-[#bf9bff4d] text-black dark:bg-black dark:text-white w-72 md:w-80 lg:w-96" class:toc-expanded={isExpanded} aria-label="Table of contents">
+  <nav class="toc-sidebar bg-[#ffdc9b4d] text-black dark:bg-black dark:text-white w-72 md:w-80 lg:w-96" class:toc-expanded={isExpanded} aria-label="Table of contents">
     <!-- svelte-ignore a11y-click-events-have-key-events -->
     <!-- svelte-ignore a11y-no-static-element-interactions -->
     <div class="toc-header" class:collapsed={!isExpanded} on:click={toggleExpanded}>
@@ -141,7 +141,7 @@
 
   .toc-toggle:hover {
     background: rgba(255, 255, 255, 0.1);
-    color: #f3f4f6;
+    color: #f6f6f3;
   }
 
   .toc-toggle-icon {
