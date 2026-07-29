@@ -5,39 +5,55 @@ pubDate: 'Jan 05 2024'
 heroImage: '/data_center.png'
 ---
 
-We're going to use a lambda to turn off resources during the night time.
-Since we're using the same actions on different resources, this a good opportunity to use a factory pattern.
+We're going to use a Lambda function to manage the lifecycle of our AWS resources and automatically turn them off during night time to reduce unnecessary costs.
 
-Each resource group will have a method to get/update it's resources, a method to start them, one to stop them, and one to tag them. We'll also add a method to convert the list of ressources into readable items, useful for logging/debugging.
+Since the same lifecycle actions need to be applied to different types of resources (ASG, EC2, RDS, Redshift, etc.), this is a good opportunity to create a common abstraction instead of duplicating the logic for each service.
 
-First let's write the base resource class:
+Each resource type will expose the same set of operations through a resource handler:
 
-`resource.py`
+* a method to fetch its resources based on tags and configuration
+* a method to start resources
+* a method to stop resources
+* a method to update the tag indicating the next action to execute
+* a method to transform resources into readable data for status reporting, logging, and debugging
+
+Rather than relying on inheritance, each resource handler will be created through a factory function that injects the required AWS client and returns a collection of operations.
+
+This approach keeps the lifecycle logic generic while allowing each AWS service to provide its own implementation details.
+
+The resulting flow becomes:
+
+1. Fetch resources matching the requested action
+2. Apply the lifecycle operation (start/stop)
+3. Update the resource tag with the next expected action
+4. Return a readable representation when required
+
+This design gives us:
+
+* explicit data flow instead of hidden mutable state
+* easier testing through dependency injection
+* simpler addition of new AWS resource types
+* less coupling compared to a traditional inheritance-based hierarchy
+
+codebase: https://github.com/sam-eah/tf_resources
+
+`resource_handler.py`
 
 ```py
-class Resource:
-    tag: str = None
-    resources = []
-    format = ""
+from dataclasses import dataclass
+from typing import Callable, Any, Optional
 
-    def __init__(self, tag: str = None):
-        self.tag = tag
-        self.update_resources()
+Resource = dict[str, Any]
 
-    def update_resources(self):
-        pass
+@dataclass(frozen=True)
+class ResourceHandler:
+    format: str
+    fetch: Callable[[Optional[str]], list[Resource]]
+    start: Callable[[list[Resource]], list[Resource]]
+    stop: Callable[[list[Resource]], list[Resource]]
+    tag: Callable[[list[Resource], str], list[Resource]]
+    to_list: Callable[[list[Resource]], list[dict]]
 
-    def tag_next_action(self, next_tag: str):
-        return self
-
-    def start_resources(self):
-        return self
-
-    def stop_resources(self):
-        return self
-
-    def toList(self) -> list:
-        pass
 ```
 
 Utility functions
@@ -45,6 +61,42 @@ Utility functions
 `utils.py`
 
 ```py
+import os
+import boto3
+
+ACTION_TAG_KEY = "next_action"
+
+LAMBDA_PROJECT_TAG_KEY = "project"
+LAMBDA_ENVIRONMENT_TAG_KEY = "environment"
+
+LAMBDA_PROJECT_TAG_VALUE = os.environ["LAMBDA_PROJECT_TAG_VALUE"]
+LAMBDA_ENVIRONMENT_TAG_VALUE = os.environ["LAMBDA_ENVIRONMENT_TAG_VALUE"]
+
+BASE_FILTERS = [
+    {
+        'Name': f"tag:{LAMBDA_PROJECT_TAG_KEY}",
+                'Values': [os.environ['LAMBDA_PROJECT_TAG_VALUE']]
+    },
+    {
+        'Name': f"tag:{LAMBDA_ENVIRONMENT_TAG_KEY}",
+                'Values': [os.environ['LAMBDA_ENVIRONMENT_TAG_VALUE']]
+    },
+]
+
+BASE_FILTERS_RDS = [
+    {
+        'Key': LAMBDA_PROJECT_TAG_KEY,
+                'Value': os.environ['LAMBDA_PROJECT_TAG_VALUE']
+    },
+    {
+        'Key': LAMBDA_ENVIRONMENT_TAG_KEY,
+                'Value': os.environ['LAMBDA_ENVIRONMENT_TAG_VALUE']
+    },
+]
+
+CURRENT_REGION = boto3.session.Session().region_name # type: ignore
+ACCOUNT_ID = boto3.client("sts").get_caller_identity()["Account"]
+
 def tag_list_contains_all_required_tags(tag_list, required_tags):
     return all(
         item in tag_list_transform(tag_list)
@@ -63,33 +115,34 @@ For Autoscaling groups, we'll need to have an environment variable with the min,
 `asg.py`
 
 ```py
-from resource import Resource
+from src.resource_handler import ResourceHandler
+import json
+import os
+from typing import Optional
 
-asg = boto3.client("autoscaling")
+from src.utils import ACTION_TAG_KEY, BASE_FILTERS
+
 
 ASG_LIST = json.loads(os.environ["ASG_LIST"])
 
-class ASGResource(Resource):
-    tag: str = None
-    resources = []
-    """
-    list of ASG resources with given tag and meeting the filter requirements
-    """
-    format = "ASG"
+def make_asg_resource(asg):
 
-    def update_resources(self):
+    def fetch(tag: Optional[str] = None) -> list:
+        """
+        list of ASG resources with given tag and meeting the filter requirements
+        """
         filters = BASE_FILTERS + (
-            [{"Name": f"tag:{ACTION_TAG_KEY}", "Values": [self.tag]}] if self.tag else []
+            [{"Name": f"tag:{ACTION_TAG_KEY}", "Values": [tag]}] if tag else []
         )
         response = asg.describe_auto_scaling_groups(Filters=filters)
         print(f"ASG with tags {filters}:", response)
-        if response:
-            self.resources = response["AutoScalingGroups"]
-            return
-        print("an error occured getting the asg resources")
+        if response is None:
+            print("an error occured getting the asg resources")
+            return []
+        return response["AutoScalingGroups"]
 
-    def tag_next_action(self, next_tag: str):
-        for resource in self.resources:
+    def tag(resources: list, next_tag: str):
+        for resource in resources:
             response = asg.create_or_update_tags(
                 Tags=[
                     {
@@ -101,15 +154,14 @@ class ASGResource(Resource):
                     },
                 ],
             )
-            if response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-                print(f"Tagged ASG {resource['AutoScalingGroupName']} : {next_tag}.")
-            else:
+            if response["ResponseMetadata"]["HTTPStatusCode"] != 200:
                 print(f"An error occured tagging ASG {resource['AutoScalingGroupName']}.")
-        self.tag = next_tag
-        return self
+                return resources
+            print(f"Tagged ASG {resource['AutoScalingGroupName']} : {next_tag}.")
+        return resources
 
-    def start_resources(self):
-        for resource in self.resources:
+    def start(resources: list):
+        for resource in resources:
             # find this resource in the lambda env variable list of dict
             var_dict = next(
                 item
@@ -122,32 +174,39 @@ class ASGResource(Resource):
                 MaxSize=var_dict["max"],
                 DesiredCapacity=var_dict["desired"],
             )
-            if response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-                print(f"Set ASG {resource['AutoScalingGroupName']} capcacity to {var_dict['desired']}, instances should be starting.")
-            else:
+            if response["ResponseMetadata"]["HTTPStatusCode"] != 200:
                 print(f"An error occured trying to set ASG {resource['AutoScalingGroupName']} capcacity to {var_dict['desired']}.")
-        return self
+                return resources
+            print(f"Set ASG {resource['AutoScalingGroupName']} capcacity to {var_dict['desired']}, instances should be starting.")
+        return resources
 
-    def stop_resources(self):
-        for resource in self.resources:
+    def stop(resources):
+        for resource in resources:
             response = asg.update_auto_scaling_group(
                 AutoScalingGroupName=resource["AutoScalingGroupName"],
                 MinSize=0,
                 MaxSize=0,
                 DesiredCapacity=0,
             )
-            if response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-                print(f"Set ASG {resource['AutoScalingGroupName']} capacity to 0, {len(resource['Instances'])} instances should be stopping.")
-            else:
+            if response["ResponseMetadata"]["HTTPStatusCode"] != 200:
                 print(f"An error occured trying to set ASG {resource['AutoScalingGroupName']} capcacity to 0.")
-        return self
+                return resources
+            print(f"Set ASG {resource['AutoScalingGroupName']} capacity to 0, {len(resource['Instances'])} instances should be stopping.")
+        return resources
 
-    def toList(self):
-        return [{
+    
+    return ResourceHandler(
+        format="ASG",
+        fetch=fetch,
+        start=start,
+        stop=stop,
+        tag=tag,
+        to_list=lambda resources: [{
             'auto_scaling_group_name': resource['AutoScalingGroupName'],
             'current_capacity': len(resource['Instances']),
             'next_action': next(tag['Value'] for tag in resource['Tags'] if tag['Key'] == ACTION_TAG_KEY),
-        } for resource in self.resources]
+        } for resource in resources]
+    )
 ```
 
 ### RDS
@@ -157,34 +216,37 @@ RDS resources
 `rds.py`
 
 ```py
-from resource import Resource
 
-rds = boto3.client("rds")
+import time
+from typing import Optional
 
-class RDSResource(Resource):
-    tag: str = None
-    resources = []
-    format = "RDS"
+from src.utils import ACTION_TAG_KEY, BASE_FILTERS_RDS
+from src.resource_handler import ResourceHandler
+from src.utils import tag_list_contains_all_required_tags
 
-    def update_resources(self):
+
+def make_rds_resource(rds):
+
+    def fetch(tag: Optional[str] = None):
         filters = BASE_FILTERS_RDS + (
-            [{"Key": ACTION_TAG_KEY, "Value": self.tag}] if self.tag else []
+            [{"Key": ACTION_TAG_KEY, "Value": tag}] if tag else []
         )
         response = rds.describe_db_clusters()
         # tag filters don't work for rds, so we do it afterwards
-        if response:
-            filtered_response = [
-                dbcluster
-                for dbcluster in response["DBClusters"]
-                if tag_list_contains_all_required_tags(dbcluster["TagList"], filters)
-            ]
-            print(f"DB clusters with tags {filters}:", filtered_response)
-            self.resources = filtered_response
-            return
-        print("an error occured getting the rds resources")
+        if response is None:
+            print("an error occured getting the rds resources")
+            return []
+        filtered_response = [
+            dbcluster
+            for dbcluster in response["DBClusters"]
+            if tag_list_contains_all_required_tags(dbcluster["TagList"], filters)
+        ]
+        print(f"DB clusters with tags {filters}:", filtered_response)
+        return filtered_response
+        
 
-    def tag_next_action(self, next_tag):
-        for resource in self.resources:
+    def tag(resources: list, next_tag: str):
+        for resource in resources:
             response = rds.add_tags_to_resource(
                 ResourceName=resource["DBClusterArn"],
                 Tags=[
@@ -197,78 +259,93 @@ class RDSResource(Resource):
             if response["ResponseMetadata"]["HTTPStatusCode"] == 200:
                 print(f"Tagged DB cluster {resource['DBClusterArn']} : {next_tag}")
             else:
-                print(f"An error occured tagging ASG {resource['AutoScalingGroupName']}")
-        self.tag = next_tag
-        return self
+                print(f"An error occured tagging DB cluster {resource['DBClusterArn']}")
+        return resources
 
-    def waitForDesiredSatus(self, status: str):
+    def _waitForDesiredSatus(resources, status: str):
         """
         Better not to use, db cluster take ~15min to start/stop
         """
-        while any(resource["Status"] != status for resource in self.resources):
+        while any(resource["Status"] != status for resource in resources):
             print(f"Waiting for all db clusters to be {status}...")
             time.sleep(10)
-            self.update_resources()
-            print(f"DB clusters: {self.resources}")
+            resources = fetch()
+            print(f"DB clusters: {resources}")
         print(f"all db clusters are {status}!")
-        return self
 
-    def start_resources(self):
-        for resource in self.resources:
-            if resource['Status'] != "available":
-                response = rds.start_db_cluster(
-                    DBClusterIdentifier=resource["DBClusterIdentifier"]
-                )
-                if response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-                    print(f"RDS cluster {resource['DBClusterIdentifier']} is starting.")
-                else:
-                    print(f"An error occured trying to start RDS cluster {resource['DBClusterIdentifier']}.")
-            else:
+    def start_resources(resources):
+        for resource in resources:
+            if resource['Status'] == "available":
                 print(f"RDS cluster {resource['DBClusterIdentifier']} is already available.")
-        # self.waitForDesiredSatus("available")
-        return self
+                return resources
+            response = rds.start_db_cluster(
+                DBClusterIdentifier=resource["DBClusterIdentifier"]
+            )
+            if response["ResponseMetadata"]["HTTPStatusCode"] != 200:
+                print(f"An error occured trying to start RDS cluster {resource['DBClusterIdentifier']}.")
+                return resources 
+            print(f"RDS cluster {resource['DBClusterIdentifier']} is starting.")
+            # _waitForDesiredSatus("available")
+        return resources
 
-    def stop_resources(self):
-        for resource in self.resources:
-            if resource['Status'] != "stopped":
-                response = rds.stop_db_cluster(
-                    DBClusterIdentifier=resource["DBClusterIdentifier"]
-                )
-                if response["ResponseMetadata"]["HTTPStatusCode"] == 200:
-                    print(f"RDS cluster {resource['DBClusterIdentifier']} is stopping.")
-                else:
-                    print(f"An error occured trying to stop RDS cluster {resource['DBClusterIdentifier']}.")
-            else:
+    def stop_resources(resources):
+        for resource in resources:
+            if resource['Status'] == "stopped":
                 print(f"RDS cluster {resource['DBClusterIdentifier']} is already stopped.")
-        # self.waitForDesiredSatus("stopped")
-        return self
+                return resources
+            response = rds.stop_db_cluster(
+                DBClusterIdentifier=resource["DBClusterIdentifier"]
+            )
+            if response["ResponseMetadata"]["HTTPStatusCode"] != 200:
+                print(f"An error occured trying to stop RDS cluster {resource['DBClusterIdentifier']}.")
+                return resources
+            print(f"RDS cluster {resource['DBClusterIdentifier']} is stopping.")
+            # _waitForDesiredSatus("stopped")
+        return resources
 
-    def toList(self):
-        return [{
+
+    return ResourceHandler(
+          format="RDS",
+          fetch=fetch,
+          start=start_resources,
+          stop=stop_resources,
+          tag=tag,
+          to_list=lambda resources: [{
             'cluster_id': resource['DBClusterIdentifier'],
             'status': resource['Status'],
             'next_action': next(tag['Value'] for tag in resource['TagList'] if tag['Key'] == ACTION_TAG_KEY),
-        } for resource in self.resources]
+        } for resource in resources],
+      )
 ```
 
 ### EC2
 
+`ec2.py`
+
 ```py
-from resource import Resource
+from typing import Optional
 
-ec2 = boto3.client("ec2")
+from src.utils import ACTION_TAG_KEY, BASE_FILTERS
+from src.resource_handler import ResourceHandler
 
-class EC2Resource(Resource):
-    tag: str = None
-    resources = []
-    """
-    list of EC2 resources with given tag and meeting the filter requirements
-    """
-    format = "EC2"
 
-    def update_resources(self):
+EC2_STATES_CODE = {
+    "0": "pending",
+    "16": "running",
+    "32": "shutting-down",
+    "48": "terminated",
+    "64": "stopping",
+    "80": "stopped",
+}
+
+def make_ec2_resource(ec2):
+
+    def fetch(tag: Optional[str] = None):
+        """
+        list of EC2 resources with given tag and meeting the filter requirements
+        """
         filters = BASE_FILTERS + (
-            [{"Name": f"tag:{ACTION_TAG_KEY}", "Values": ([self.tag] if self.tag else ["*"])}]
+            [{"Name": f"tag:{ACTION_TAG_KEY}", "Values": ([tag] if tag else ["*"])}]
         )
         print("fetching EC2 with following tags:", filters)
         response = ec2.describe_instances(Filters=filters)
@@ -278,13 +355,13 @@ class EC2Resource(Resource):
             for reservation in response["Reservations"]:
                 for instance in reservation["Instances"]:
                     instances.append(instance)
-            self.resources = instances
-            return
+            return instances
         print("an error occured getting the EC2 resources")
+        return []
 
-    def tag_next_action(self, next_tag: str):
-        if len(self.resources) > 0:
-            instanceIds=[instance["InstanceId"] for instance in self.resources]
+    def tag(resources: list, next_tag: str):
+        if len(resources) > 0:
+            instanceIds=[instance["InstanceId"] for instance in resources]
             response = ec2.create_tags(
                 Resources=instanceIds,
                 Tags=[{"Key": ACTION_TAG_KEY, "Value": next_tag}]
@@ -293,51 +370,79 @@ class EC2Resource(Resource):
             print(f"Tagged instances {instanceIds} with {next_tag}")
         else:
             print("nothing to tag.")
-        self.tag = next_tag
-        return self
+        return resources
 
-    def start_resources(self):
-        if len(self.resources) > 0:
-            instanceIds=[instance["InstanceId"] for instance in self.resources]
+    def start(resources: list):
+        if len(resources) > 0:
+            instanceIds=[instance["InstanceId"] for instance in resources]
             ec2.start_instances(InstanceIds=instanceIds)
             print(f"started: {instanceIds}")
         else:
             print("no instance to start")
-        return self
+        return resources
 
-    def stop_resources(self):
-        if len(self.resources) > 0:
-            instanceIds=[instance["InstanceId"] for instance in self.resources]
+    def stop(resources: list):
+        if len(resources) > 0:
+            instanceIds=[instance["InstanceId"] for instance in resources]
             ec2.stop_instances(InstanceIds=instanceIds)
             print(f"stopped: {instanceIds}")
         else:
             print("no instance to stop")
-        return self
+        return resources
 
-    def toList(self):
-        return [{
+    return ResourceHandler(
+        format="EC2",
+        fetch=fetch,
+        start=start,
+        stop=stop,
+        tag=tag,
+        to_list=lambda resources: [{
             'instance_id': resource['InstanceId'],
             'state': EC2_STATES_CODE[str(resource['State']['Code'])],
             'next_action': next(tag['Value'] for tag in resource['Tags'] if tag['Key'] == ACTION_TAG_KEY),
-        } for resource in self.resources]
+        } for resource in resources]
+    )
+        
 ```
 
 ### Redshift cluster
 
+`rs.py`
+
 ```py
-from resource import Resource
 
-rs = boto3.client("redshift")
+import time
+from typing import Optional
 
-class RSResource(Resource):
-    tag: str = None
-    resources = []
-    """
-    list of redshift resources with given tag and meeting the filter requirements
-    """
-    format = "RS"
+from src.resource_handler import ResourceHandler
+from src.utils import ACTION_TAG_KEY, LAMBDA_ENVIRONMENT_TAG_KEY, LAMBDA_PROJECT_TAG_KEY, CURRENT_REGION, ACCOUNT_ID, LAMBDA_PROJECT_TAG_VALUE, LAMBDA_ENVIRONMENT_TAG_VALUE
 
-    def update_resources(self):
+
+def make_rs_resource(rs):
+    
+    def _is_running(redshift_id):
+        response = rs.describe_clusters(ClusterIdentifier=redshift_id)
+        for cluster in response["Clusters"]:
+            cluster_status = cluster["ClusterStatus"]
+            if "available" not in cluster_status:
+                print(f"redshift {redshift_id} in {cluster_status} state instead of running state")
+                return False
+        return True
+
+
+    def _is_stopped(redshift_id):
+        response = rs.describe_clusters(ClusterIdentifier=redshift_id)
+        for cluster in response["Clusters"]:
+            cluster_status = cluster["ClusterStatus"]
+            if "paused" != cluster_status:
+                print(f"redshift {redshift_id} in {cluster_status} state instead of stopped state")
+                return False
+        return True
+    
+    def fetch(tag: Optional[str] = None) -> list:
+        """
+        list of redshift resources with given tag and meeting the filter requirements
+        """
         response = rs.describe_clusters(
             TagKeys=[LAMBDA_PROJECT_TAG_KEY, LAMBDA_ENVIRONMENT_TAG_KEY],
             TagValues=[
@@ -346,7 +451,7 @@ class RSResource(Resource):
             ],
         )
 
-        self.resources = [
+        return [
             cluster
             for cluster in response["Clusters"]
             if (
@@ -362,28 +467,26 @@ class RSResource(Resource):
                 )
                 and any(
                     tag["Key"] == ACTION_TAG_KEY
-                    and (tag["Value"] == self.tag if self.tag else True)
+                    and (tag["Value"] == tag if tag else True)
                     for tag in cluster["Tags"]
                 )
             )
         ]
-        return self
 
-    def tag_next_action(self, next_tag: str):
-        for resource in self.resources:
+    def tag(resources, next_tag: str):
+        for resource in resources:
             response = rs.create_tags(
                 ResourceName=f"arn:aws:redshift:{CURRENT_REGION}:{ACCOUNT_ID}:cluster:{resource['ClusterIdentifier']}",
                 Tags=[{"Key": ACTION_TAG_KEY, "Value": next_tag}],
             )
             print(response)
             print(f"Tagged Redshift cluster {resource['ClusterIdentifier']} with {next_tag}")
-        self.tag = next_tag
-        return self
+        return resources
 
-    def start_resources(self):
-        for resource in self.resources:
+    def start(resources):
+        for resource in resources:
             redshift_id = resource["ClusterIdentifier"]
-            started = check_redshift_running(redshift_id)
+            started = _is_running(redshift_id)
             while not started:
                 try:
                     rs.resume_cluster(ClusterIdentifier=redshift_id)
@@ -392,17 +495,17 @@ class RSResource(Resource):
                 except:
                     print("An exception occurred when starting the Redshift cluster. Starting again in 5 seconds.")
                     time.sleep(5)
-                    started = check_redshift_running(redshift_id)
+                    started = _is_running(redshift_id)
 
             print(f"started: {redshift_id}")
-        if not self.resources:
+        if not resources:
             print("no redshift cluster to start")
-        return self
+        return resources
 
-    def stop_resources(self):
-        for resource in self.resources:
+    def stop(resources):
+        for resource in resources:
             redshift_id = resource["ClusterIdentifier"]
-            stopped = check_redshift_stopped(redshift_id)
+            stopped = _is_stopped(redshift_id)
             while not stopped:
                 try:
                     rs.pause_cluster(ClusterIdentifier=redshift_id)
@@ -411,54 +514,42 @@ class RSResource(Resource):
                 except:
                     print("An exception occurred when stopping the Redshift cluster. Stopping again in 5 seconds.")
                     time.sleep(5)
-                    stopped = check_redshift_stopped(redshift_id)
+                    stopped = _is_stopped(redshift_id)
 
             print(f"stopped: {redshift_id}")
-        if not self.resources:
+        if not resources:
             print("no redshift cluster to stop")
-        return self
+        return resources
 
-    def toList(self):
-        return [{
+
+    return ResourceHandler(
+        format="RS",
+        fetch=fetch,
+        start=start,
+        stop=stop,
+        tag=tag,
+        to_list=lambda resources: [{
             'cluster_id': resource['ClusterIdentifier'],
             'cluster_status': resource['ClusterStatus'],
             'next_action': next(tag['Value'] for tag in resource['Tags'] if tag['Key'] == ACTION_TAG_KEY),
-        } for resource in self.resources]
-
-
-def check_redshift_running(redshift_id):
-    response = rs.describe_clusters(ClusterIdentifier=redshift_id)
-    for cluster in response["Clusters"]:
-        cluster_status = cluster["ClusterStatus"]
-        if "available" not in cluster_status:
-            print(f"redshift {redshift_id} in {cluster_status} state instead of running state")
-            return False
-    return True
-
-
-def check_redshift_stopped(redshift_id):
-    response = rs.describe_clusters(ClusterIdentifier=redshift_id)
-    for cluster in response["Clusters"]:
-        cluster_status = cluster["ClusterStatus"]
-        if "paused" != cluster_status:
-            print(f"redshift {redshift_id} in {cluster_status} state instead of stopped state")
-            return False
-    return True
+        } for resource in resources],
+    )
 ```
 
 ### Cloudwatch alarms
 
+`cw.py`
+
 ```py
-from resource import Resource
 
-cw = boto3.client("cloudwatch")
+from src.utils import ACTION_TAG_KEY, BASE_FILTERS_RDS
+from src.resource_handler import ResourceHandler
+from src.utils import tag_list_contains_all_required_tags
 
-class CWResource(Resource):
-    tag: str = None
-    resources = []
-    format = "CW"
 
-    def update_resources(self):
+def make_cw_resource(cw):
+
+    def fetch(self):
         filters = BASE_FILTERS_RDS + (
             [{"Key": ACTION_TAG_KEY, "Value": self.tag}] if self.tag else []
         )
@@ -487,7 +578,7 @@ class CWResource(Resource):
         self.resources = filtered_response
         return self
 
-    def tag_next_action(self, next_tag):
+    def tag(self, next_tag):
         for resource in self.resources:
             response = cw.tag_resource(
                 ResourceARN=resource["AlarmArn"],
@@ -505,7 +596,7 @@ class CWResource(Resource):
         self.tag = next_tag
         return self
 
-    def start_resources(self):
+    def start(self):
         if len(self.resources) > 0:
             alarmNames = [alarm["AlarmName"] for alarm in self.resources]
             response = cw.enable_alarm_actions(AlarmNames=alarmNames)
@@ -517,7 +608,7 @@ class CWResource(Resource):
             print("nothing to do.")
         return self
 
-    def stop_resources(self):
+    def stop(self):
         if len(self.resources) > 0:
             alarmNames = [alarm["AlarmName"] for alarm in self.resources]
             response = cw.disable_alarm_actions(AlarmNames=alarmNames)
@@ -529,94 +620,106 @@ class CWResource(Resource):
             print("nothing to do.")
         return self
 
-    def toList(self):
-        return [{
+    return ResourceHandler(
+        format="CW",
+        fetch=fetch,
+        start=start,
+        stop=stop,
+        tag=tag,
+        to_list=lambda resources: [{
             'name': resource['AlarmName'],
             'actions_enabled': resource["ActionsEnabled"],
             'next_action': next(tag['Value'] for tag in resource['Tags'] if tag['Key'] == ACTION_TAG_KEY),
-        } for resource in self.resources]
+        } for resource in resources]
+    )
 ```
 
 ## Lambda handler
 
 ```py
 import argparse
-import os
 import boto3
-import time
-import json
+from src.asg import make_asg_resource
+from src.cw import make_cw_resource
+from src.ec2 import make_ec2_resource
+from src.rds import make_rds_resource
+from src.rs import make_rs_resource
 
-ACTION_TAG_KEY = "next_action"
-ACTION_TAG_VALUES = {
-    "start": "start",
-    "stop": "stop",
-    "get_status": "get_status",
+
+cloudwatch = boto3.client("cloudwatch")
+autoscaling = boto3.client("autoscaling")
+rds = boto3.client("rds")
+ec2 = boto3.client("ec2")
+redshift = boto3.client("redshift")
+
+RESOURCE_GROUPS = [
+    make_cw_resource(cloudwatch),
+    make_asg_resource(autoscaling),
+    make_rds_resource(rds),
+    make_ec2_resource(ec2),
+    make_rs_resource(redshift),
+]
+
+def start():
+    for resource_group in RESOURCE_GROUPS:
+        resources = resource_group.fetch("start")
+        resources = resource_group.start(resources)
+        resources = resource_group.tag(resources, "stop")
+
+    return {
+        "message": "All done. resources started. It Will take 10 to 15 minutes before all and up and running."
+    }
+
+def stop():
+    for resource_group in RESOURCE_GROUPS:
+        resources = resource_group.fetch("stop")
+        resources = resource_group.stop(resources)
+        resources = resource_group.tag(resources, "start")
+
+    return {
+        "message": "All done. resources stopped. It Will take 10 to 15 minutes before all is shutdown."
+    }
+
+def get_status():
+    res = [{
+        resource_group.format: resource_group.to_list(resource_group.fetch(None))
+    } for resource_group in RESOURCE_GROUPS]
+
+    return {
+        "statusCode": 200,
+        "headers": {
+            "Content-Type": "application/json"
+        },
+        "body": res
+    } 
+
+ACTIONS = {
+    "start": start,
+    "stop": stop,
+    "get_status": get_status,
 }
-
-def generate_resource_groups(tag: str = None):
-    return [
-        CWResource(tag),
-        ASGResource(tag),
-        RDSResource(tag),
-        EC2Resource(tag),
-        RSResource(tag)
-    ]
 
 
 def lambda_handler(event, context):
     print(event)
     action = event["action"]
 
-    if action in ACTION_TAG_VALUES.keys():
-        print(f"starting {action} action")
-    else:
+    handler = ACTIONS.get(action)
+
+    if not handler:
         return {
-            "error": f'action "{action}" not defined. only valid actions are: {ACTION_TAG_VALUES.keys()}'
+            "error": f'action "{action}" not defined. only valid actions are: {ACTIONS.keys()}'
         }
+    print(f"starting {action} action")
 
-    if action == ACTION_TAG_VALUES["start"]:
-        resource_groups = generate_resource_groups("start")
-        for resource_group in resource_groups:
-            resource_group \
-                .start_resources() \
-                .tag_next_action("stop")
-
-        return {
-            "message": "All done. resources started. It Will take 10 to 15 minutes before all and up and running."
-        }
-
-    elif action == ACTION_TAG_VALUES["stop"]:
-        resource_groups = generate_resource_groups("stop")
-        for resource_group in resource_groups:
-            resource_group \
-                .stop_resources() \
-                .tag_next_action("start")
-
-        return {
-            "message": "All done. resources stopped. It Will take 10 to 15 minutes before all is shutdown."
-        }
-
-    elif action == ACTION_TAG_VALUES["get_status"]:
-        resource_groups = generate_resource_groups()
-
-        res = [{
-            resource_group.format: resource_group.toList()
-        } for resource_group in resource_groups]
-
-        return {
-            "statusCode": 200,
-            "headers": {
-                "Content-Type": "application/json"
-            },
-            "body": res
-        }
+    return handler()
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "command",
-        choices=ACTION_TAG_VALUES.keys(),
+        choices=ACTIONS.keys(),
     )
     args = parser.parse_args()
     lambda_handler({"action": args.command}, {})
