@@ -1,5 +1,5 @@
 ---
-title: 'Tehcnos'
+title: 'Technos'
 description: 'Here are some technos I know.'
 pubDate: 'Jul 01 2022'
 heroImage: '/old_computer.png.jpg'
@@ -7,27 +7,38 @@ heroImage: '/old_computer.png.jpg'
 
 ## Technos
 
+### AI
+|                          |                                                                               |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| LLM Applications         | TanStack AI, LLM APIs, RAG, structured outputs, streaming, tool calling       |
+| Agentic Development      | coding agents, agent workflows, context engineering, validation loopst        |
+| Local AI                 | LM Studio, local LLM inference, code generation & completion                  |
+| AI-assisted Development  | Claude Code, Codex, ChatGPT, GitHub Copilot                                   |
+| Agent Harnesses          | tool orchestration, MCP, context management, automated validation, guardrails |
+| Python Libraries         | LangChain, LangGraph, PyTorch, TenserFlow                                     |
+
 ### Frontend
 
-|                          |                                                                  |
-| ------------------------ | ---------------------------------------------------------------- |
-| JS Frameworks            | Vue, React, Angular, Svelte, Solid, Astro                        |
-| JS Meta Frameworks       | Nuxt, Next, Analog, Svelte Kit, Solid Start                      |
-| State Management (Store) | Redux, Vuex, Pinia, Jotai, Zustand, Nano Stores                  |
-| Integration              | TanStack Query (react query, ngneat query), Apollo, fetch, axios |
-| UI libraries             | Tailwind, Vuetify, Material UI, Material, Framework7             |
-| Module Bundlers          | Webpack, Rollup, Vite, Nitro, (turbopack)                        |
-| Testing                  | Storybook, Karma, Jasmine, Selenium, Cypress                     |
-| Mobile                   | PWA, _React Native_, _Flutter_                                   |
+|                          |                                                                    |
+| ------------------------ | ------------------------------------------------------------------ |
+| JS Frameworks            | Vue, React, Angular, Svelte, Solid, Astro                          |
+| JS Meta Frameworks       | Nuxt, Next, Analog, Svelte Kit, Solid Start, Tanstack Router/Start |
+| State Management (Store) | Redux, Vuex, Pinia, Jotai, Zustand, Nano Stores                    |
+| Integration              | TanStack Query (react query, ngneat query), Apollo, fetch, axios   |
+| UI libraries             | Tailwind, Vuetify, Material UI, Material, Framework7               |
+| Styling                  | CSS, SCSS, CSS in JS                                               |
+| Module Bundlers          | Vite, Rsbuild, Rspack, Webpack, Rollup, Nitro, (turbopack)         |
+| Testing                  | Storybook, Karma, Jasmine, Selenium, Cypress                       |
+| Mobile                   | PWA, _React Native_, _Flutter_                                     |
 
 ### Backend
 
 |                    |                                                             |
 | ------------------ | ----------------------------------------------------------- |
 | Web Servers        | Nginx, Apache                                               |
-| Frameworks         | Express, Nest, Fastify, Django (Python), ASP .Net Core (C#) |
+| Frameworks         | Node: Express, Nest, Fastify, Hono<br/>Python:  Django, FastAPI, Flask<br/>C#: .NET<br/>Go: Fiber, Gin |
 | Python web servers | Daphne (ASGI), Gunicorn (WSGI)                              |
-| API                | REST / Graph QL, Websocket, webRTC, tRPC                    |
+| API                | REST / Graph QL, Websockets, SSE, webRTC, tRPC              |
 | Headless CMS       | Directus, Strapi                                            |
 | ORM                | TypeOrm, Prisma, Drizzle, Entity Framework, Django ORM      |
 
