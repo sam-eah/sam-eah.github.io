@@ -182,16 +182,18 @@ const archived = isArchived(post);
     width: 100%;
     height: auto;
   }
-  /* Inline covers float on the page: no backdrop, no frame (cards keep the full image) */
-  .hero:has(.cover) {
+  /* In dark mode, inline covers float on the page: no backdrop, no frame (cards
+     keep the full image). Their light-on-dark drawing needs its own dark
+     backdrop in light mode, so there they keep it, like the cards. */
+  :global(.dark) .hero:has(.cover) {
     overflow: visible;
     background: none;
     box-shadow: none;
   }
-  .hero:has(.cover)::after {
+  :global(.dark) .hero:has(.cover)::after {
     content: none;
   }
-  .cover :global(.bg) {
+  :global(.dark) .cover :global(.bg) {
     display: none;
   }
   .hero::after {
@@ -217,6 +219,8 @@ const archived = isArchived(post);
 </style>
 
 <script>
+  import { onPageLoad } from '~/lib/page-load';
+
   const COPY_ICON =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
   const DONE_ICON =
@@ -328,7 +332,7 @@ const archived = isArchived(post);
     }
   }
 
-  document.addEventListener('astro:page-load', () => {
+  onPageLoad(() => {
     setupShare();
     setupCopy();
     setupAnchors();

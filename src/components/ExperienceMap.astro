@@ -84,7 +84,10 @@ const rules = (Object.keys(places) as PlaceId[])
     position: relative;
     width: 100%;
     margin: 0;
-    transition: opacity 0.4s;
+    /* --fade (0 → 1, set on scroll by cv.astro) dims it down to --floor as the
+       Experience section slides over it */
+    --floor: 0.45;
+    opacity: calc(1 - var(--fade, 0) * (1 - var(--floor)));
   }
   @media (min-width: 768px) {
     /* A whole-world map wants width: break out of the text column. */
@@ -94,17 +97,14 @@ const rules = (Object.keys(places) as PlaceId[])
     }
   }
   /* Backdrop mode: the Experience section scrolls over it. */
-  .xp:global(.is-behind) {
-    opacity: 0.45;
-  }
   .xp:global(.is-behind) .label {
     opacity: calc(0.35 + var(--on) * 0.65);
   }
   /* Small screens: the text runs right over it, so fade it further and keep
      only the label of the city being lit. */
   @media (max-width: 767px) {
-    .xp:global(.is-behind) {
-      opacity: 0.3;
+    .xp {
+      --floor: 0.14;
     }
     .xp:global(.is-behind) .label {
       opacity: var(--on);

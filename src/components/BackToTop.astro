@@ -91,6 +91,8 @@ const { target = 'article' } = Astro.props;
 </style>
 
 <script>
+  import { onPageLoad } from '~/lib/page-load';
+
   let frame = 0;
 
   function update() {
@@ -113,7 +115,7 @@ const { target = 'article' } = Astro.props;
 
   addEventListener('scroll', schedule, { passive: true });
   addEventListener('resize', schedule);
-  document.addEventListener('astro:page-load', schedule);
+  onPageLoad(schedule);
   document.addEventListener('click', (event) => {
     if ((event.target as Element).closest?.('[data-to-top]')) {
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;

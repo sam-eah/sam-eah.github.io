@@ -468,6 +468,8 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
 </style>
 
 <script>
+  import { onPageLoad } from '~/lib/page-load';
+
   const GAP = 8; // px between two missions' text
   const LABEL = 13; // px a date label needs
 
@@ -524,7 +526,15 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
     const map = document.querySelector<HTMLElement>('.xp-zone > .xp');
     const over = document.querySelector<HTMLElement>('.xp-over');
     if (!map || !over) return;
-    const update = () => map.classList.toggle('is-behind', over.getBoundingClientRect().top < map.getBoundingClientRect().bottom - 24);
+    const update = () => {
+      const rect = map.getBoundingClientRect();
+      const top = over.getBoundingClientRect().top;
+      map.classList.toggle('is-behind', top < rect.bottom - 24);
+      // Fade progressively as the section slides over it: from the map's
+      // bottom edge (0) to its centre (1), where it reaches its dimmest.
+      const fade = (rect.bottom - top) / (rect.height / 2);
+      map.style.setProperty('--fade', String(Math.min(1, Math.max(0, fade))));
+    };
     addEventListener('scroll', update, { passive: true });
     document.addEventListener('astro:before-swap', () => removeEventListener('scroll', update), { once: true });
     update();
@@ -559,5 +569,5 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
     layout(root); // right away, so the page never shows the plain list first
   }
 
-  document.addEventListener('astro:page-load', setup);
+  onPageLoad(setup);
 </script>

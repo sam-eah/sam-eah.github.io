@@ -104,6 +104,8 @@ const searchIndex = (await getPosts()).map((post) => ({
 </style>
 
 <script>
+  import { onPageLoad } from '~/lib/page-load';
+
   // Hide the header on scroll down, show it on scroll up. The listener lives on
   // window, so it survives client-side navigation; the class is reset on each page.
   const root = document.documentElement;
@@ -130,7 +132,7 @@ const searchIndex = (await getPosts()).map((post) => ({
     },
     { passive: true },
   );
-  document.addEventListener('astro:page-load', () => {
+  onPageLoad(() => {
     root.classList.remove('header-hidden');
     lastY = window.scrollY;
   });

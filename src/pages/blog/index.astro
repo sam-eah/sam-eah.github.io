@@ -48,6 +48,8 @@ const tags = tagCounts(posts);
 </Layout>
 
 <script>
+  import { onPageLoad } from '~/lib/page-load';
+
   function setupTagFilter() {
     const root = document.querySelector<HTMLElement>('[data-tag-filter]');
     if (!root) return;
@@ -96,5 +98,5 @@ const tags = tagCounts(posts);
   }
 
   // Runs on first load and after every client-side navigation.
-  document.addEventListener('astro:page-load', setupTagFilter);
+  onPageLoad(setupTagFilter);
 </script>

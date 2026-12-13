@@ -586,10 +586,13 @@
 .post-body .heading-anchor:hover {
   color: rgb(var(--teal));
 }
-/* no hover on touch screens: keep it visible, discreetly */
+/* no hover on touch screens: keep them visible */
 @media (hover: none) {
   .post-body .heading-anchor {
-    opacity: 0.6;
+    opacity: 0.7;
+  }
+  .post-body .code-copy {
+    opacity: 1;
   }
 }
 /* confirmation bubble once the link is copied */
