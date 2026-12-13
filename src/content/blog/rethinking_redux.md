@@ -2,7 +2,8 @@
 title: 'Rethinking Redux: exploring alternatives for state management'
 description: ''
 pubDate: 'Mar 09 2024'
-heroImage: '/stores.png'
+tags: [react, state]
+heroImage: '/covers/rethinking_redux.svg'
 ---
 
 Redux has long been a popular choice for state management in React applications, providing a predictable and centralized way to manage application state. However, as the JavaScript ecosystem evolves, developers are exploring alternatives that offer a simpler and more flexible approach. In this article, we'll discuss some reasons why using Redux might not always be the best fit for every project and explore alternative solutions like Zustand, Jotai, and NanoStores. We have already discussed about those in a previous article, but a refresher can't do any harm!

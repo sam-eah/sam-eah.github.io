@@ -2,7 +2,8 @@
 title: 'GraphQL and alternatives'
 description: ''
 pubDate: 'Mar 09 2024'
-heroImage: '/graphql.png'
+tags: [api, typescript, architecture]
+heroImage: '/covers/graphql-and-alternatives.svg'
 ---
 
 GraphQL has become the cool kid on the block for web development, promising flexibility and efficiency in handling data. However, let's pump the brakes for a moment and explore why using GraphQL might not always be the best idea. This isn't to say GraphQL is bad, but there are situations where it might not be the superhero it seems to be.

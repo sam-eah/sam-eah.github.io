@@ -2,7 +2,8 @@
 title: 'Exploring Terraform: cloud infrastructure management'
 # description: 'Lorem ipsum dolor sit amet'
 pubDate: 'Aug 21 2023'
-heroImage: '/terraform.JPG'
+tags: [terraform, devops, aws]
+heroImage: '/covers/exploring-terraform.svg'
 ---
 
 ## Introduction

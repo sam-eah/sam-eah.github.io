@@ -1,8 +1,11 @@
 ---
+import fs from 'node:fs';
+import path from 'node:path';
 import type { MarkdownHeading } from 'astro';
+import BackToTop from './BackToTop.astro';
 import FormattedDate from './FormattedDate.astro';
 import TableOfContents from './TableOfContents.svelte';
-import { isArchived, readingTime, summary, vt, type Post } from '~/lib/posts';
+import { isArchived, readingTime, summary, tagLabel, tagUrl, vt, type Post } from '~/lib/posts';
 
 interface Props {
   post: Post;
@@ -14,6 +17,13 @@ interface Props {
 const { post, headings, newer, older } = Astro.props;
 const { title, pubDate, updatedDate, heroImage = '/old_computer.png' } = post.data;
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
+
+// Covers drawn as SVG are inlined on the article page so their own CSS can react
+// to hover (cards keep the lighter <img> version).
+const inlineCover =
+  heroImage.startsWith('/covers/') && heroImage.endsWith('.svg')
+    ? fs.readFileSync(path.join(process.cwd(), 'public', heroImage), 'utf-8')
+    : null;
 const archived = isArchived(post);
 ---
 
@@ -43,10 +53,38 @@ const archived = isArchived(post);
       {title}
     </h1>
     {post.data.description && <p class="rise mt-5 text-lg leading-relaxed text-muted" style="--i:2">{summary(post)}</p>}
+    {
+      post.data.tags.length > 0 && (
+        <div class="rise mt-6 flex flex-wrap justify-center gap-2" style="--i:3">
+          {post.data.tags.map((tag) => (
+            <a class="tag" href={tagUrl(tag)}>
+              #{tagLabel(tag)}
+            </a>
+          ))}
+        </div>
+      )
+    }
+    <div class="rise mt-6 flex justify-center" style="--i:4">
+      <button type="button" class="share-btn" data-share data-title={title} data-text={summary(post)}>
+        <svg class="icon-share" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" />
+        </svg>
+        <svg class="icon-done" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+        <span class="label">Share</span>
+      </button>
+    </div>
   </header>
 
   <figure class="hero mx-auto mt-10 max-w-4xl">
-    <img src={heroImage} alt="" width={1020} height={510} transition:name={vt(post, 'img')} />
+    {
+      inlineCover ? (
+        <div class="cover" transition:name={vt(post, 'img')} set:html={inlineCover} />
+      ) : (
+        <img src={heroImage} alt="" width={1020} height={510} transition:name={vt(post, 'img')} />
+      )
+    }
   </figure>
 
   <div class:list={['mt-12 grid gap-10', { 'lg:grid-cols-[minmax(0,1fr)_15rem]': tocHeadings.length > 2 }]}>
@@ -95,12 +133,41 @@ const archived = isArchived(post);
   }
 </article>
 
+<BackToTop target="article .post-body" />
+
 <style>
+  .share-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--panel));
+    color: rgb(var(--muted));
+    font-size: 13.5px;
+    font-weight: 550;
+    transition:
+      color 0.2s,
+      border-color 0.2s,
+      background 0.2s;
+  }
+  .share-btn:hover {
+    color: rgb(var(--ink));
+    border-color: rgb(var(--teal) / 0.45);
+  }
+  .share-btn .icon-done,
+  .share-btn.done .icon-share {
+    display: none;
+  }
+  .share-btn.done .icon-done {
+    display: block;
+    color: rgb(var(--teal));
+  }
   .hero {
     position: relative;
     overflow: hidden;
     border-radius: 20px;
-    border: 1px solid rgb(var(--border));
     background: #0a1020;
     box-shadow: 0 40px 90px -50px rgb(var(--violet) / 0.55);
   }
@@ -110,13 +177,29 @@ const archived = isArchived(post);
     aspect-ratio: 2 / 1;
     object-fit: cover;
   }
+  .cover :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  /* Inline covers float on the page: no backdrop, no frame (cards keep the full image) */
+  .hero:has(.cover) {
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+  .hero:has(.cover)::after {
+    content: none;
+  }
+  .cover :global(.bg) {
+    display: none;
+  }
   .hero::after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
     border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
     background: linear-gradient(180deg, transparent 60%, rgb(0 0 0 / 0.25));
   }
   .archive-note {
@@ -132,3 +215,122 @@ const archived = isArchived(post);
     color: rgb(var(--amber));
   }
 </style>
+
+<script>
+  const COPY_ICON =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+  const DONE_ICON =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+
+  // Briefly swap a button into its "done" state.
+  const flash = (button: HTMLElement, label: string, restore: () => void) => {
+    button.classList.add('done');
+    const timer = Number(button.dataset.timer);
+    if (timer) clearTimeout(timer);
+    button.dataset.timer = String(
+      setTimeout(() => {
+        button.classList.remove('done');
+        restore();
+      }, 1800),
+    );
+    button.setAttribute('aria-label', label);
+  };
+
+  function setupShare() {
+    const button = document.querySelector<HTMLButtonElement>('[data-share]');
+    if (!button) return;
+    const labelEl = button.querySelector('.label')!;
+    button.addEventListener('click', async () => {
+      const data = { title: button.dataset.title, text: button.dataset.text, url: location.href.split('#')[0] };
+      // native share sheet where available (mostly mobile), copy the link otherwise
+      if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+        try {
+          await navigator.share(data);
+        } catch {
+          /* the reader closed the sheet */
+        }
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(data.url);
+        labelEl.textContent = 'Link copied';
+        flash(button, 'Link copied', () => {
+          labelEl.textContent = 'Share';
+          button.removeAttribute('aria-label');
+        });
+      } catch {
+        /* clipboard unavailable */
+      }
+    });
+  }
+
+  // A copy button on every code block. The block is wrapped so the button stays
+  // put while the code scrolls sideways.
+  function setupCopy() {
+    for (const pre of document.querySelectorAll<HTMLPreElement>('.post-body pre.astro-code')) {
+      if (pre.parentElement?.classList.contains('code-wrap')) continue;
+      const wrap = document.createElement('div');
+      wrap.className = 'code-wrap';
+      pre.replaceWith(wrap);
+      wrap.append(pre);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'code-copy';
+      button.setAttribute('aria-label', 'Copy code');
+      button.innerHTML = COPY_ICON + '<span>Copy</span>';
+      button.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(pre.querySelector('code')?.innerText ?? pre.innerText);
+        } catch {
+          return;
+        }
+        button.innerHTML = DONE_ICON + '<span>Copied</span>';
+        flash(button, 'Copied', () => {
+          button.innerHTML = COPY_ICON + '<span>Copy</span>';
+          button.setAttribute('aria-label', 'Copy code');
+        });
+      });
+      wrap.append(button);
+    }
+  }
+
+  // A "#" link after each section title: it copies the link to that section and
+  // scrolls to it.
+  function setupAnchors() {
+    for (const heading of document.querySelectorAll<HTMLElement>('.post-body :is(h2, h3, h4)[id]')) {
+      if (heading.querySelector('.heading-anchor')) continue;
+      const label = `Copy link to “${heading.textContent?.trim()}”`;
+      const link = document.createElement('a');
+      link.className = 'heading-anchor';
+      link.href = '#' + heading.id;
+      link.setAttribute('aria-label', label);
+      link.textContent = '#';
+      link.addEventListener('click', async (event) => {
+        event.preventDefault();
+        const url = location.href.split('#')[0] + '#' + heading.id;
+        history.replaceState(history.state, '', '#' + heading.id);
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // the header hides when scrolling down, so only leave room for it going up
+        const rect = heading.getBoundingClientRect();
+        const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 64;
+        const top = rect.top + window.scrollY - (rect.top > 0 ? 24 : header + 16);
+        window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch {
+          return;
+        }
+        flash(link, 'Link copied', () => link.setAttribute('aria-label', label));
+      });
+      // a non-breaking space keeps the # on the same line as the last word
+      heading.append('\u00a0', link);
+    }
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    setupShare();
+    setupCopy();
+    setupAnchors();
+  });
+</script>

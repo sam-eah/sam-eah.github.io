@@ -2,7 +2,8 @@
 title: 'AWS cost optimization'
 description: ''
 pubDate: 'Jan 05 2024'
-heroImage: '/data_center.png'
+tags: [aws, devops, python]
+heroImage: '/covers/aws-cost-optimization.svg'
 ---
 
 We're going to use a Lambda function to manage the lifecycle of our AWS resources and automatically turn them off during night time to reduce unnecessary costs.

@@ -2,6 +2,7 @@
 title: 'Simple SvelteKit full-stack app'
 description: ''
 pubDate: 'Jul 03 2023'
+tags: [svelte, frontend]
 heroImage: '/sveltekit.JPG'
 ---
 

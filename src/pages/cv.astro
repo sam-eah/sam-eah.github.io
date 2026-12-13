@@ -2,30 +2,45 @@
 import Layout from '../layouts/layout.astro';
 import { Content } from '../content/other/technos.md';
 import Mission from '~/components/Mission.svelte';
+import ExperienceMap from '~/components/ExperienceMap.astro';
 
 const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
 ---
 
 <Layout title="About" description="Samy Echarif, lead full-stack developer: experience, missions and the tools I work with.">
-  <section class="mx-auto max-w-4xl px-5 pt-16 sm:px-8 md:pt-20">
-    <div class="flex flex-col items-start gap-8 sm:flex-row sm:items-center">
-      <span class="rise grid shrink-0 place-items-center rounded-full p-[3px]" style="background: var(--grad)">
-        <img src="/android-chrome-192x192.png" alt="" width="112" height="112" class="h-28 w-28 rounded-full bg-bg" />
+  <section class="mx-auto max-w-4xl px-5 pt-8 sm:px-8 sm:pt-16 md:pt-20">
+    <!--
+      Mobile: "About" on top, then a small avatar beside the title, then the links.
+      sm and up: a large avatar on the left of the three stacked rows.
+    -->
+    <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:gap-x-8 sm:gap-y-0">
+      <span
+        class="rise row-start-2 grid shrink-0 place-items-center self-center rounded-full p-[2px] sm:row-span-3 sm:row-start-1 sm:p-[3px]"
+        style="background: var(--grad)"
+      >
+        <img src="/android-chrome-192x192.png" alt="" width="112" height="112" class="h-16 w-16 rounded-full bg-bg sm:h-28 sm:w-28" />
       </span>
-      <div>
-        <span class="eyebrow rise" style="--i:1">About</span>
-        <h1 class="rise mt-4 text-4xl font-bold tracking-tight text-ink text-balance md:text-5xl" style="--i:2">
-          Samy Echarif, <span class="accent">lead full-stack developer</span>
-        </h1>
-        <div class="rise mt-5 flex flex-wrap gap-2" style="--i:3">
-          <a class="chip" href={CV_PDF} target="_blank" rel="noopener">Download CV (PDF)</a>
-          <a class="chip" href="https://github.com/sam-eah" target="_blank" rel="noopener">GitHub</a>
-        </div>
+      <span class="eyebrow rise col-span-2 justify-self-start sm:col-span-1 sm:col-start-2 sm:self-end" style="--i:1">About</span>
+      <h1
+        class="rise col-start-2 row-start-2 text-[1.65rem] font-bold leading-[1.15] tracking-tight text-ink text-balance sm:mt-4 sm:text-4xl md:text-5xl"
+        style="--i:2"
+      >
+        Samy Echarif, <span class="accent">lead full&#8209;stack developer</span>
+      </h1>
+      <div class="rise col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2 sm:mt-5 sm:self-start" style="--i:3">
+        <a class="chip" href={CV_PDF} target="_blank" rel="noopener">Download CV (PDF)</a>
+        <a class="chip" href="https://github.com/sam-eah" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
 
+    <h2 class="mb-5 mt-16 text-sm font-semibold uppercase tracking-[0.14em] text-muted">Where I’ve worked</h2>
+    <!-- The map sticks while the Experience section scrolls over it. -->
+    <div class="xp-zone">
+      <ExperienceMap />
+
+      <div class="xp-over">
     <h2 class="mb-5 mt-16 text-sm font-semibold uppercase tracking-[0.14em] text-muted">Experience</h2>
-    <div class="flex flex-col gap-3">
+    <div class="career">
       <Mission
         position='Devops Engineer'
         company='Green Island'
@@ -47,7 +62,54 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
         location='Antananarivo'
         dates='APR 2021 – APR 2023'
         description="Futurmap is today's French leader in geographic data processing, 2D digitization and 3D modelling."
-        teamSize='5 full stack devs'>
+        teamSize='5 full stack devs'
+        projects={[
+          {
+            position: 'PM - Delivery Platform',
+            description: 'Used to deliver all kind of files to Futurmap’s clients.',
+            tasks: [
+              'Fully capable file explorer',
+              'Web sockets for folder update',
+              '2D/3D file viewers',
+              'Project geolocation on map',
+              'Containerisation with docker and compose ',
+              'CI/CID pipelines with gitlab ',
+              'Authentication, guest users, project sharing',
+              'Roles and permissions management',
+              'Connexion to custom ERP and to pipedrive',
+              'Automatic email delivery with customisable template',
+              'Migrating from ovh to aws (ec2, rds, s3, open search, …)',
+              'Using nginx to serve angular front then migrating to s3',
+              'Batch file upload to s3',
+              'Search engine using kibana elastic search (first dockerized on the server then using opensearch service on aws)',
+              'Typescript rxjs, functional declarative programming ',
+              'ngneat query (based on Tanstack query, react query’s under layer) for fetching, caching, revalidating queries ',
+              'Material and tailwind css for style ',
+              'Angular services as store ',
+              'Keeping libraries up to date, (for angular: standalone components, async imports, inject, …)',
+              'Data analysis with an automated ETL generating tables for data analysts',
+            ],
+            teamSize: '5 full stack devs',
+            stack: 'Angular · Django · Project Management · Typescript · Amazon Web Services (AWS) · Data Analysis',
+          },
+          {
+            position: 'PM- QGIS plugins',
+            description: 'Custom QGIS plugins',
+            tasks: ['Automate GIS treatments', 'python multithreading'],
+            teamSize: '2 GIS devs',
+            stack: 'QGIS · python',
+          },
+          {
+            position: 'Formations - Trainer',
+            description: 'Giving different formations to junior devs and data analysts',
+            tasks: [
+              'Web technologies (angular, react, vue, next, nestjs, orms, graphql), design models, common data structures and best practices',
+              'Geographic Information System and the Web  (openlayers, mapbox, maplibre, turf.js, GeoDjgango, pyQgis, GDAL, ogr2ogr)',
+              'Data Analysis & Business Intelligence (building ETLs in python and SQL, visualisation with Power BI)',
+            ],
+            stack: 'Angular · Django · Typescript · Data Analysis',
+          },
+        ]}>
         <Mission
           position='Lead Developer NextJS'
           company='Tango Lu'
@@ -82,51 +144,6 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
           teamSize='3 full stack devs'
           stack='Nuxt · Vue.js · Framework7 · Typescript'
         />
-        <Mission
-          position='PM - Delivery Platform'
-          description='Used to deliver all kind of files to Futurmap’s clients.'
-          tasks={[
-            'Fully capable file explorer',
-            'Web sockets for folder update',
-            '2D/3D file viewers',
-            'Project geolocation on map',
-            'Containerisation with docker and compose ',
-            'CI/CID pipelines with gitlab ',
-            'Authentication, guest users, project sharing',
-            'Roles and permissions management',
-            'Connexion to custom ERP and to pipedrive',
-            'Automatic email delivery with customisable template',
-            'Migrating from ovh to aws (ec2, rds, s3, open search, …)',
-            'Using nginx to serve angular front then migrating to s3',
-            'Batch file upload to s3',
-            'Search engine using kibana elastic search (first dockerized on the server then using opensearch service on aws)',
-            'Typescript rxjs, functional declarative programming ',
-            'ngneat query (based on Tanstack query, react query’s under layer) for fetching, caching, revalidating queries ',
-            'Material and tailwind css for style ',
-            'Angular services as store ',
-            'Keeping libraries up to date, (for angular: standalone components, async imports, inject, …)',
-            'Data analysis with an automated ETL generating tables for data analysts',
-          ]}
-          teamSize='5 full stack devs'
-          stack='Angular · Django · Project Management · Typescript · Amazon Web Services (AWS) · Data Analysis'
-        />
-        <Mission
-          position='PM- QGIS plugins'
-          description='Custom QGIS plugins'
-          tasks={['Automate GIS treatments', 'python multithreading']}
-          teamSize='2 GIS devs'
-          stack='QGIS · python'
-        />
-        <Mission
-          position='Formations - Trainer'
-          description='Giving different formations to junior devs and data analysts'
-          tasks={[
-            'Web technologies (angular, react, vue, next, nestjs, orms, graphql), design models, common data structures and best practices',
-            'Geographic Information System and the Web  (openlayers, mapbox, maplibre, turf.js, GeoDjgango, pyQgis, GDAL, ogr2ogr)',
-            'Data Analysis & Business Intelligence (building ETLs in python and SQL, visualisation with Power BI)',
-          ]}
-          stack='Angular · Django · Typescript · Data Analysis'
-        />
       </Mission>
       <Mission
         position='Full Stack Web Developer'
@@ -134,7 +151,19 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
         location='PARIS'
         dates='JAN 2020 – MAR 2021'
         description='Hawaii is a consulting company specialized in Microsoft & .NET technologies.'
-        teamSize='6 full stack devs'>
+        teamSize='6 full stack devs'
+        projects={[
+          {
+            position: 'Developer C# .Net Core',
+            tasks: [
+              "Keeping Hawaii's website efficient and up to date, automate tasks with CI/CD pipelines, ... Development of contact forms in AJAX",
+              "Code refactoring and technological upgrade of Hawaii's website",
+              'Modernising the front with VueJS components',
+              "Working on the site's responsiveness and cross browser testing.",
+            ],
+            stack: 'C# ASP.Net Core · Razor · JavaScript · jQuery · Ajax · HTML · CSS · Bootstrap · SendGrid',
+          },
+        ]}>
         <Mission
           position='Lead Developer ReactJS'
           company='FFGolf'
@@ -164,16 +193,6 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
           ]}
           stack='Sharepoint · JavaScript · ReactJs'
           teamSize='solo dev'
-        />
-        <Mission
-          position='Developer C# .Net Core'
-          tasks={[
-            "Keeping Hawaii's website efficient and up to date, automate tasks with CI/CD pipelines, ... Development of contact forms in AJAX",
-            "Code refactoring and technological upgrade of Hawaii's website",
-            'Modernising the front with VueJS components',
-            "Working on the site's responsiveness and cross browser testing.",
-          ]}
-          stack='C# ASP.Net Core · Razor · JavaScript · jQuery · Ajax · HTML · CSS · Bootstrap · SendGrid'
         />
       </Mission>
       <Mission
@@ -251,9 +270,294 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
         stack='C++ · Qt · SQL · MySQL · phpMyAdmin'
       />
     </div>
+      </div>
+    </div>
 
     <div class="post-body prose mt-16 max-w-none dark:prose-invert">
       <Content />
     </div>
   </section>
 </Layout>
+
+<style>
+  /* Sticky map: in place at first, then a backdrop behind the Experience section. */
+  .xp-zone > :global(.xp) {
+    position: sticky;
+    z-index: 0;
+    /* vertically centred: height = width × --map-ratio (set by ExperienceMap) */
+    top: max(4.5rem, calc(50vh - min(1150px, 100vw - 2.5rem) * var(--map-ratio) / 2));
+    top: max(4.5rem, calc(50dvh - min(1150px, 100vw - 2.5rem) * var(--map-ratio) / 2));
+  }
+  /* Small screens: the map spans the text column (viewport minus 2 × 1.25rem). */
+  @media (max-width: 767px) {
+    .xp-zone > :global(.xp) {
+      top: calc(50vh - (100vw - 2.5rem) * var(--map-ratio) / 2);
+      top: calc(50dvh - (100vw - 2.5rem) * var(--map-ratio) / 2);
+    }
+  }
+  .xp-over {
+    position: relative;
+    z-index: 1;
+  }
+
+  /*
+   * Career timeline. Without JS it is a plain list with a bar per mission.
+   * With JS (.proportional) the axis is time-scaled: each bar sits exactly at
+   * its dates (--per-month px per month); a mission's text is placed at its end
+   * date, pushed down when the previous one is in the way, and joined to its bar
+   * by an elbow. On wide screens, details open in a card on the side so heights
+   * (and the scale) never change.
+   */
+  .career {
+    --rail: 6.25rem; /* room for the dates + the line */
+    --per-month: 16px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding-left: var(--rail);
+  }
+  .career::before {
+    content: '';
+    position: absolute;
+    left: calc(var(--rail) - 1.5rem);
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    border-radius: 2px;
+    background: rgb(var(--ink) / 0.07);
+  }
+  .career > :global(.mission) {
+    --bar-h: max(1.5rem, calc(var(--months, 1) * var(--per-month)));
+    position: relative;
+    min-height: calc(var(--bar-h) + 0.6rem);
+  }
+  .career.proportional {
+    display: block;
+    height: var(--height);
+  }
+  .career.proportional > :global(.mission) {
+    position: absolute;
+    top: var(--top);
+    left: var(--rail);
+    right: 0;
+    min-height: 0;
+  }
+  @media (min-width: 768px) {
+    .career.proportional > :global(.mission) {
+      right: calc(50% + 0.75rem);
+    }
+  }
+
+  /* the duration bar, at its true position */
+  .career > :global(.mission)::after {
+    content: '';
+    position: absolute;
+    left: calc(-1.5rem - 1px - var(--lane, 0) * 7px);
+    top: var(--bar-offset, 0.5rem);
+    width: 4px;
+    height: var(--bar-h);
+    border-radius: 99px;
+    background: linear-gradient(rgb(var(--teal)), rgb(var(--violet) / 0.8));
+    opacity: 0.55;
+    transition: opacity 0.2s;
+  }
+  /* elbow from the top of the bar to the mission title */
+  .career.proportional > :global(.mission)::before {
+    content: '';
+    position: absolute;
+    left: calc(-1.5rem + 5px);
+    top: var(--bar-offset);
+    width: calc(1.5rem - 11px);
+    height: calc(1.15rem - var(--bar-offset));
+    border-top: 1.5px dashed rgb(var(--teal) / 0.7);
+    border-right: 1.5px dashed rgb(var(--teal) / 0.7);
+    border-top-right-radius: 6px;
+  }
+  .career > :global(.mission:has(> details:hover))::after,
+  .career > :global(.mission:has(> details[open]))::after {
+    opacity: 1;
+  }
+
+  /* end and start dates, left of the line, at their true position */
+  .career > :global(.mission) > :global(details) > :global(summary) > :global(.mission-span) {
+    display: block;
+    position: absolute;
+    left: calc(-1 * var(--rail));
+    top: var(--bar-offset, 0.5rem);
+    width: calc(var(--rail) - 2.5rem);
+    height: var(--bar-h);
+    text-align: right;
+    white-space: nowrap;
+    font: 500 var(--date-size, 11.5px) / 1 var(--font-mono);
+    color: rgb(var(--dim));
+  }
+  .career :global(.mission-span) > :global(span) {
+    position: absolute;
+    right: 0;
+  }
+  .career :global(.mission-span) > :global(.end) {
+    top: 0;
+    font-weight: 600;
+    color: rgb(var(--muted));
+  }
+  .career :global(.mission-span) > :global(.start) {
+    bottom: 0;
+  }
+  .career :global(.mission-span) > :global([hidden]) {
+    display: none;
+  }
+  .career > :global(.mission) > :global(details[open]) > :global(summary) > :global(.mission-span) > :global(.end),
+  .career > :global(.mission) > :global(details:hover) > :global(summary) > :global(.mission-span) > :global(.end) {
+    color: rgb(var(--teal));
+  }
+  /* top-level dates live on the timeline, not in the subtitle */
+  .career > :global(.mission) > :global(details) > :global(summary) :global(.sub-dates) {
+    display: none;
+  }
+
+  /*
+   * Wide screens: details in a card on the right half. The card styles apply
+   * whether open or not, and the inline accordion animation is turned off, so
+   * closing never shows the content collapsing under the title.
+   */
+  @media (min-width: 768px) {
+    .career.proportional :global(details)::details-content {
+      transition: none;
+    }
+    .career.proportional :global(details > .body) {
+      position: absolute;
+      z-index: 5;
+      left: calc(100% + 1.5rem);
+      width: calc(var(--career-w) / 2 - 0.75rem);
+      margin-top: -2.6rem;
+      border-radius: 16px;
+      border: 1px solid rgb(var(--teal) / 0.3);
+      background: rgb(var(--bg));
+      box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.7);
+      max-height: min(75vh, 40rem);
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+    .career.proportional :global(details > .body > .inner) {
+      padding: 1.1rem 1.25rem 1.25rem;
+    }
+    .career.proportional :global(details[open] > .body) {
+      animation: xp-card-in 0.22s ease-out;
+    }
+  }
+  @keyframes xp-card-in {
+    from {
+      opacity: 0;
+      translate: 8px 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .career.proportional :global(details[open] > .body) {
+      animation: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .career {
+      --rail: 5.6rem;
+      --date-size: 10.5px;
+      --per-month: 14px;
+    }
+  }
+</style>
+
+<script>
+  const GAP = 8; // px between two missions' text
+  const LABEL = 13; // px a date label needs
+
+  function layout(root: HTMLElement) {
+    const items = [...root.querySelectorAll<HTMLElement>(':scope > .mission[data-to]')];
+    if (!items.length) return;
+    root.classList.add('proportional');
+    root.style.setProperty('--career-w', `${root.clientWidth}px`);
+    const perMonth = parseFloat(getComputedStyle(root).getPropertyValue('--per-month')) || 12;
+    const last = Math.max(...items.map((it) => +it.dataset.to! + 1));
+    const y = (month: number) => (last - month) * perMonth;
+
+    let bottom = -Infinity;
+    let prev: { from: number; lane: number } | null = null;
+    const labels: { el: HTMLElement; y: number }[] = [];
+    for (const it of items) {
+      const from = +it.dataset.from!;
+      const to = +it.dataset.to! + 1;
+      const target = y(to);
+      const top = Math.max(target, bottom + GAP);
+      // overlapping in time with the previous mission: use the other lane
+      const lane = prev && to > prev.from ? 1 - prev.lane : 0;
+      it.style.setProperty('--top', `${top}px`);
+      it.style.setProperty('--bar-offset', `${target - top}px`);
+      it.style.setProperty('--bar-h', `${(to - from) * perMonth}px`);
+      it.style.setProperty('--lane', String(lane));
+      prev = { from, lane };
+      bottom = top + it.offsetHeight;
+      const end = it.querySelector<HTMLElement>('.mission-span > .end');
+      const start = it.querySelector<HTMLElement>('.mission-span > .start');
+      if (end) labels.push({ el: end, y: target });
+      if (start) labels.push({ el: start, y: y(from) - LABEL });
+    }
+
+    // keep date labels that don't collide, top to bottom
+    labels.sort((a, b) => a.y - b.y);
+    let free = -Infinity;
+    for (const label of labels) {
+      label.el.hidden = label.y < free;
+      if (!label.el.hidden) free = label.y + LABEL;
+    }
+
+    // room for the axis, the missions and an open side card
+    let height = Math.max(bottom, y(Math.min(...items.map((it) => +it.dataset.from!))));
+    const rootTop = root.getBoundingClientRect().top;
+    for (const card of root.querySelectorAll<HTMLElement>('details[open] > .body')) {
+      if (getComputedStyle(card).position === 'absolute') height = Math.max(height, card.getBoundingClientRect().bottom - rootTop);
+    }
+    root.style.setProperty('--height', `${height}px`);
+  }
+
+  /** Dim the sticky map once the Experience section scrolls over it. */
+  function setupMap() {
+    const map = document.querySelector<HTMLElement>('.xp-zone > .xp');
+    const over = document.querySelector<HTMLElement>('.xp-over');
+    if (!map || !over) return;
+    const update = () => map.classList.toggle('is-behind', over.getBoundingClientRect().top < map.getBoundingClientRect().bottom - 24);
+    addEventListener('scroll', update, { passive: true });
+    document.addEventListener('astro:before-swap', () => removeEventListener('scroll', update), { once: true });
+    update();
+  }
+
+  function setup() {
+    setupMap();
+    const root = document.querySelector<HTMLElement>('.career');
+    if (!root) return;
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => layout(root));
+    };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(root);
+    for (const el of root.querySelectorAll('.mission, details > .body')) observer.observe(el);
+
+    // One side card at a time (wide screens).
+    root.addEventListener(
+      'toggle',
+      (event) => {
+        const opened = event.target as HTMLDetailsElement;
+        if (opened.open && matchMedia('(min-width: 768px)').matches) {
+          for (const other of root.querySelectorAll<HTMLDetailsElement>('details[open]')) if (other !== opened) other.open = false;
+        }
+        schedule();
+      },
+      true,
+    );
+    document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
+    layout(root); // right away, so the page never shows the plain list first
+  }
+
+  document.addEventListener('astro:page-load', setup);
+</script>

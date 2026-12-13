@@ -2,7 +2,8 @@
 title: 'Nuxt cookie auth'
 description: ''
 pubDate: 'Jul 15 2023'
-heroImage: '/authentication.png'
+tags: [nuxt, backend]
+heroImage: '/covers/nuxt-auth.svg'
 ---
 
 We will use Nuxt3 with prisma ORM to interact with the DB and pinia global store.

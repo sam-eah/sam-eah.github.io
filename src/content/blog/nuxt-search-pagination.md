@@ -2,7 +2,8 @@
 title: 'Nuxt DB search and pagination'
 description: ''
 pubDate: 'Jul 15 2023'
-heroImage: '/books.png'
+tags: [nuxt, backend]
+heroImage: '/covers/nuxt-search-pagination.svg'
 ---
 
 How to query the DB from the front, through the server, using query params, and paginated response?

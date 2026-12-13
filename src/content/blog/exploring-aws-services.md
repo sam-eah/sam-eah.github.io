@@ -2,7 +2,8 @@
 title: 'Exploring AWS services: a comprehensive overview'
 # description: 'Lorem ipsum dolor sit amet'
 pubDate: 'Aug 21 2023'
-heroImage: '/aws.jpg'
+tags: [aws, devops]
+heroImage: '/covers/exploring-aws-services.svg'
 ---
 
 ## Introduction

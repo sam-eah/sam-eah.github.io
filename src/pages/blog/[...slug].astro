@@ -20,9 +20,13 @@ interface Props {
 
 const { post, newer, older } = Astro.props;
 const { Content, headings } = await render(post);
+
+// Social previews don't accept SVG: covers have a PNG twin (scripts/covers.mjs).
+const hero = post.data.heroImage;
+const ogImage = hero?.startsWith('/covers/') && hero.endsWith('.svg') ? hero.replace(/^\/covers\/(.*)\.svg$/, '/covers/og/$1.png') : hero;
 ---
 
-<Layout title={post.data.title} description={summary(post)} image={post.data.heroImage} type="article">
+<Layout title={post.data.title} description={summary(post)} image={ogImage} type="article">
   <BlogPost post={post} headings={headings} newer={newer} older={older}>
     <Content />
   </BlogPost>

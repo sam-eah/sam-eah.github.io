@@ -1,19 +1,13 @@
 ---
 import Layout from '../layouts/layout.astro';
 import BlogCard from '../components/BlogCard.astro';
-import { getPosts } from '~/lib/posts';
+import { getPosts, tagCounts, tagLabel, tagUrl } from '~/lib/posts';
 
 const posts = await getPosts();
 const [latest, ...rest] = posts;
 
-const topics = [
-  ['TypeScript', 'type-safe-actions'],
-  ['Frontend frameworks', 'enhancing-component-performance'],
-  ['Cloud & AWS', 'aws-cost-optimization'],
-  ['Infrastructure as code', 'exploring-terraform'],
-  ['Web GIS', 'simple-web-gis-app'],
-  ['Realtime', 'reactive-db-server-client'],
-].filter(([, id]) => posts.some((post) => post.id === id));
+// Most used tags, each linking to the filtered blog list.
+const topics = tagCounts(posts).slice(0, 8);
 ---
 
 <Layout>
@@ -21,18 +15,24 @@ const topics = [
     <div class="orb left-[8%] top-10 h-56 w-56 bg-violet/25" aria-hidden="true"></div>
     <div class="orb right-[6%] top-24 h-64 w-64 bg-teal/20" aria-hidden="true"></div>
 
-    <div class="relative mx-auto flex max-w-6xl flex-col items-start gap-10 px-5 pb-14 pt-16 sm:px-8 md:flex-row md:items-center md:pb-20 md:pt-24">
+    <div class="relative mx-auto flex max-w-6xl flex-col items-start gap-10 px-5 pb-10 pt-8 sm:px-8 sm:pb-14 sm:pt-16 md:flex-row md:items-center md:pb-20 md:pt-24">
       <div class="flex-1">
         <span class="eyebrow rise">Lead full-stack developer</span>
-        <h1 class="rise mt-6 text-4xl font-bold leading-[1.08] tracking-tight text-ink text-balance sm:text-5xl md:text-6xl" style="--i:1">
+        <h1 class="rise mt-4 text-4xl sm:mt-6 font-bold leading-[1.08] tracking-tight text-ink text-balance sm:text-5xl md:text-6xl" style="--i:1">
           Notes on building for the web, <span class="accent">from types to the cloud.</span>
         </h1>
-        <p class="rise mt-6 max-w-2xl text-lg leading-relaxed text-muted" style="--i:2">
+        <p class="rise mt-4 max-w-2xl text-base leading-relaxed text-muted sm:mt-6 sm:text-lg" style="--i:2">
           I write about what I run into on real projects: TypeScript all the way through, frontend frameworks and their
           reactivity models, AWS and Terraform, Postgres, and the trade-offs behind each choice.
         </p>
-        <div class="rise mt-8 flex flex-wrap items-center gap-2" style="--i:3">
-          {topics.map(([label, id]) => <a class="chip" href={`/blog/${id}/`}>{label}</a>)}
+        <div class="rise mt-6 flex flex-wrap items-center gap-2 sm:mt-8" style="--i:3">
+          {
+            topics.map(([tag, count]) => (
+              <a class="chip" href={tagUrl(tag)}>
+                {tagLabel(tag)} <span class="ml-1.5 font-mono text-[11px] text-dim">{count}</span>
+              </a>
+            ))
+          }
         </div>
       </div>
 
@@ -51,7 +51,7 @@ const topics = [
     </div>
     {latest && <BlogCard post={latest} featured />}
 
-    <div class="mb-6 mt-16 flex items-end justify-between gap-4">
+    <div class="mb-6 mt-12 flex items-end justify-between gap-4 sm:mt-16">
       <h2 class="text-sm font-semibold uppercase tracking-[0.14em] text-muted">All articles</h2>
       <span class="font-mono text-[12px] text-dim">{posts.length} posts</span>
     </div>

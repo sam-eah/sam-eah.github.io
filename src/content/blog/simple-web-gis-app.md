@@ -2,7 +2,8 @@
 title: 'Simple web GIS app'
 description: ''
 pubDate: 'Sep 30 2021'
-heroImage: '/future_town.png'
+tags: [gis, angular, backend]
+heroImage: '/covers/simple-web-gis-app.svg'
 ---
 
 How to build a basic GIS app, with a Django backend and an angular frontend, using a Postgres DB with PostGIS extension and Openlayers.

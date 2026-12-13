@@ -223,6 +223,27 @@
     background: rgb(var(--panel-2));
   }
 
+  /* Small tag label (cards) / link (articles, filter bar) */
+  .tag {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11.5px] transition-colors;
+    color: rgb(var(--muted));
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--panel));
+  }
+  a.tag:hover,
+  button.tag:hover {
+    color: rgb(var(--ink));
+    border-color: rgb(var(--teal) / 0.45);
+  }
+  .tag[aria-pressed='true'] {
+    color: rgb(var(--ink));
+    border-color: rgb(var(--teal) / 0.6);
+    background: rgb(var(--teal) / 0.12);
+  }
+  .tag .count {
+    color: rgb(var(--dim));
+  }
+
   .link-arrow {
     @apply inline-flex items-center gap-1 text-sm font-medium transition-transform;
     color: rgb(var(--teal));
@@ -453,7 +474,143 @@
   }
 }
 
-/* No rise-in during client-side navigations: shared elements morph instead */
-[data-astro-transition] .rise {
+/*
+  No rise-in after a client-side navigation (class set in BaseHead on astro:before-swap).
+  It must stay on for the whole page: toggling `animation` back on would replay it.
+*/
+.no-rise .rise {
   animation: none;
+}
+
+/* =====================================================================
+   Interactive article covers (SVG inlined on article pages, drawn by
+   scripts/covers.mjs). Hovering a `.hl.hN` group lights it up, dims the
+   others and shows the matching `.cN` caption.
+   ===================================================================== */
+.cover svg .hl,
+.cover svg .dim,
+.cover svg .cap {
+  transition: opacity 0.25s;
+}
+.cover svg:has(.hl:hover) .hl:not(:hover) {
+  opacity: 0.18;
+}
+.cover svg:has(.hl:hover) .dim {
+  opacity: 0.35;
+}
+.cover svg .glow {
+  transition: filter 0.25s;
+}
+.cover svg .hl:hover .glow {
+  filter: drop-shadow(0 0 12px currentColor);
+}
+.cover svg .wire {
+  animation: cover-flow 3s linear infinite;
+  transition: stroke-width 0.2s;
+}
+.cover svg .hl:hover .wire {
+  stroke-width: 3;
+  animation-duration: 0.6s;
+}
+.cover svg .cap {
+  opacity: 0;
+}
+.cover svg .c0,
+.cover svg:has(.h1:hover) .c1,
+.cover svg:has(.h2:hover) .c2,
+.cover svg:has(.h3:hover) .c3,
+.cover svg:has(.h4:hover) .c4,
+.cover svg:has(.h5:hover) .c5,
+.cover svg:has(.h6:hover) .c6 {
+  opacity: 1;
+}
+.cover svg:has(.hl:hover) .c0 {
+  opacity: 0;
+}
+@keyframes cover-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+/* Copy button on code blocks (added by BlogPost's script) */
+.post-body .code-wrap {
+  position: relative;
+}
+.post-body .code-copy {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 26px;
+  padding: 0 0.6rem;
+  border-radius: 8px;
+  font: 500 11.5px/1 var(--font-mono);
+  color: #8d9ab0;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  opacity: 0.75;
+  transition: opacity 0.2s, color 0.2s, border-color 0.2s;
+}
+.post-body .code-wrap:hover .code-copy,
+.post-body .code-copy:focus-visible,
+.post-body .code-copy.done {
+  opacity: 1;
+}
+.post-body .code-copy:hover {
+  color: #eef2f7;
+  border-color: rgb(94 234 212 / 0.4);
+}
+.post-body .code-copy.done {
+  color: rgb(94 234 212);
+  border-color: rgb(94 234 212 / 0.4);
+}
+
+/* "#" link after section titles (added by BlogPost's script) */
+.post-body .heading-anchor {
+  position: relative;
+  margin-left: 0.15em;
+  font-weight: 500;
+  color: rgb(var(--teal) / 0.55);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.2s, color 0.2s;
+}
+.post-body :is(h2, h3, h4):hover .heading-anchor,
+.post-body .heading-anchor:focus-visible,
+.post-body .heading-anchor.done {
+  opacity: 1;
+}
+.post-body .heading-anchor:hover {
+  color: rgb(var(--teal));
+}
+/* no hover on touch screens: keep it visible, discreetly */
+@media (hover: none) {
+  .post-body .heading-anchor {
+    opacity: 0.6;
+  }
+}
+/* confirmation bubble once the link is copied */
+.post-body .heading-anchor::after {
+  content: 'Link copied';
+  position: absolute;
+  left: calc(100% + 0.5rem);
+  top: 50%;
+  translate: 0 -50%;
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  font: 500 11.5px/1.4 var(--font-mono);
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: rgb(var(--teal));
+  background: rgb(var(--panel));
+  border: 1px solid rgb(var(--teal) / 0.4);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.post-body .heading-anchor.done::after {
+  opacity: 1;
 }

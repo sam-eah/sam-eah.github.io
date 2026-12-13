@@ -2,7 +2,8 @@
 title: 'Navigating the serverless and microservices landscape'
 description: ''
 pubDate: 'Mar 09 2024'
-heroImage: '/cloud.png'
+tags: [architecture, aws]
+heroImage: '/covers/navigating_serverless_microservices_landscape.svg'
 ---
 
 In recent years, serverless architecture and microservices have become buzzwords in the tech industry, promising scalable and efficient solutions for modern applications. While these approaches offer undeniable benefits for large enterprises, small to medium-sized businesses (SMBs) should exercise caution before diving headfirst into the serverless and microservices ecosystem. In this comprehensive guide, we'll explore both the potential pitfalls and strategic advantages of embracing these modern architectures in the context of SMBs.

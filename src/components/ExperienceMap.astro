@@ -1,0 +1,186 @@
+---
+/**
+ * Where I've worked: a world map rendered to static SVG at build time
+ * (world-atlas + d3-geo, no client JS), with the journey between cities.
+ *
+ * On the About page it is sticky: once the Experience section scrolls over it,
+ * it stays behind as a dimmed backdrop (.is-behind, toggled by cv.astro), and
+ * hovering or opening a mission there lights up its city (rules below, matched
+ * on the mission's data-location).
+ */
+import { geoNaturalEarth1, geoPath } from 'd3-geo';
+import { feature } from 'topojson-client';
+import world from 'world-atlas/countries-110m.json';
+
+const places = {
+  paris: { name: 'Paris', coords: [2.35, 48.86], side: 'left' },
+  brussels: { name: 'Brussels', coords: [4.35, 50.85], side: 'right' },
+  ramallah: { name: 'Ramallah', coords: [35.2, 31.9], side: 'left' },
+  amman: { name: 'Amman', coords: [35.93, 31.95], side: 'right' },
+  antananarivo: { name: 'Antananarivo', coords: [47.52, -18.88], side: 'left' },
+} as const satisfies Record<string, { name: string; coords: [number, number]; side: 'left' | 'right' }>;
+type PlaceId = keyof typeof places;
+
+// Where I lived, in chronological order.
+const journey: PlaceId[] = ['paris', 'ramallah', 'amman', 'paris', 'antananarivo', 'brussels'];
+
+// Whole world minus Antarctica, oceans left transparent.
+const countries = (feature(world as any, (world as any).objects.countries) as any).features.filter(
+  (c: any) => c.id !== '010',
+);
+const W = 1000;
+const projection = geoNaturalEarth1().fitWidth(W, { type: 'FeatureCollection', features: countries } as any);
+const path = geoPath(projection);
+const [[, top], [, bottom]] = path.bounds({ type: 'FeatureCollection', features: countries } as any);
+projection.translate([projection.translate()[0], projection.translate()[1] - top]);
+const H = Math.round(bottom - top);
+const land = countries.map((c: any) => path(c)).filter(Boolean) as string[];
+const xy = (id: PlaceId) => projection(places[id].coords as [number, number])!;
+
+// Each leg is bent sideways, proportionally to its length.
+const legs = journey.slice(1).map((id, i) => {
+  const [x1, y1] = xy(journey[i]);
+  const [x2, y2] = xy(id);
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const bend = Math.max(12, len * 0.2);
+  const cx = (x1 + x2) / 2 - ((y2 - y1) / len) * bend;
+  const cy = (y1 + y2) / 2 + ((x2 - x1) / len) * bend;
+  return `M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}`;
+});
+
+const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+
+// A mission hovered or opened anywhere on the page lights up its city.
+const rules = (Object.keys(places) as PlaceId[])
+  .map(
+    (id) =>
+      `body:has(.mission[data-location="${id}"]:is(:hover, :has(> details[open]))) .xp-place-${id} { --on: 1; }`,
+  )
+  .join('\n');
+---
+
+<figure class="xp" style={`aspect-ratio: ${W} / ${H}; --map-ratio: ${(H / W).toFixed(4)}`}>
+  <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
+    {land.map((d) => <path d={d} class="land" />)}
+    {legs.map((d) => <path d={d} class="leg" />)}
+  </svg>
+  {
+    (Object.keys(places) as PlaceId[]).map((id) => {
+      const [x, y] = xy(id);
+      return (
+        <div class:list={['place', places[id].side, `xp-place-${id}`]} style={`left:${pct(x, W)};top:${pct(y, H)}`}>
+          <span class="dot" />
+          <span class="label">{places[id].name}</span>
+        </div>
+      );
+    })
+  }
+</figure>
+
+<style is:inline set:html={rules}></style>
+
+<style>
+  .xp {
+    position: relative;
+    width: 100%;
+    margin: 0;
+    transition: opacity 0.4s;
+  }
+  @media (min-width: 768px) {
+    /* A whole-world map wants width: break out of the text column. */
+    .xp {
+      width: min(1150px, calc(100vw - 2.5rem));
+      margin-inline: calc((100% - min(1150px, calc(100vw - 2.5rem))) / 2);
+    }
+  }
+  /* Backdrop mode: the Experience section scrolls over it. */
+  .xp:global(.is-behind) {
+    opacity: 0.45;
+  }
+  .xp:global(.is-behind) .label {
+    opacity: calc(0.35 + var(--on) * 0.65);
+  }
+  /* Small screens: the text runs right over it, so fade it further and keep
+     only the label of the city being lit. */
+  @media (max-width: 767px) {
+    .xp:global(.is-behind) {
+      opacity: 0.3;
+    }
+    .xp:global(.is-behind) .label {
+      opacity: var(--on);
+    }
+  }
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .land {
+    fill: rgb(var(--ink) / 0.1);
+    stroke: rgb(var(--bg));
+    stroke-width: 0.6;
+  }
+  .leg {
+    fill: none;
+    stroke: rgb(var(--teal));
+    stroke-width: 1.4px;
+    stroke-dasharray: 3 6;
+    stroke-linecap: round;
+    opacity: 0.6;
+    animation: xp-flow 2.4s linear infinite;
+  }
+  @keyframes xp-flow {
+    to {
+      stroke-dashoffset: -18;
+    }
+  }
+
+  .place {
+    --on: 0;
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+  .dot {
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 999px;
+    background: rgb(var(--teal));
+    border: 2px solid rgb(var(--bg));
+    box-shadow: 0 0 0 calc(4px + var(--on) * 8px) rgb(var(--teal) / calc(0.2 + var(--on) * 0.15));
+    transition: box-shadow 0.25s;
+  }
+  .label {
+    position: absolute;
+    top: -12px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgb(var(--ink));
+    border: 1px solid rgb(var(--teal) / calc(0.15 + var(--on) * 0.5));
+    background: rgb(var(--bg) / 0.85);
+    box-shadow: 0 0 calc(var(--on) * 18px) -4px rgb(var(--teal) / 0.7);
+    transition:
+      border-color 0.25s,
+      box-shadow 0.25s,
+      opacity 0.25s;
+  }
+  .right .label {
+    left: 12px;
+  }
+  .left .label {
+    right: 12px;
+  }
+  .place:hover {
+    --on: 1;
+    z-index: 2;
+  }
+</style>

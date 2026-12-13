@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" class="qp" font-family="'Inter Variable', Inter, 'Segoe UI', system-ui, sans-serif">
+  <style>
+    .qp .mono { font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; }
+    .qp .param, .qp .tok, .qp .qcap { transition: opacity 0.25s, fill-opacity 0.25s; }
+    .qp .wire { stroke-dasharray: 3 6; animation: qp-flow 3s linear infinite; transition: stroke-width 0.2s; }
+    .qp .target { transition: filter 0.25s; }
+    .qp .hit { fill: transparent; cursor: pointer; }
+
+    /* Hovering one parameter (its token or its UI) dims every other one */
+    .qp:has(.param:hover) .param:not(:hover) { opacity: 0.18; }
+    .qp .rest { transition: opacity 0.25s; }
+    .qp:has(.param:hover) .rest { opacity: 0.35; }
+    .qp:has(.param:hover) .tok { fill-opacity: 0.3; }
+    .qp:has(.p-q:hover) .t-q,
+    .qp:has(.p-status:hover) .t-status,
+    .qp:has(.p-page:hover) .t-page,
+    .qp:has(.p-book:hover) .t-book { fill-opacity: 1; }
+    .qp .param:hover .wire { stroke-width: 3; animation-duration: 0.6s; }
+    .qp .param:hover .target { filter: drop-shadow(0 0 12px currentColor); }
+
+    /* Caption follows the hovered parameter */
+    .qp .qcap { opacity: 0; }
+    .qp .cap-default { opacity: 1; }
+    .qp:has(.param:hover) .cap-default { opacity: 0; }
+    .qp:has(.p-q:hover) .cap-q,
+    .qp:has(.p-status:hover) .cap-status,
+    .qp:has(.p-page:hover) .cap-page,
+    .qp:has(.p-book:hover) .cap-book { opacity: 1; }
+
+    @keyframes qp-flow { to { stroke-dashoffset: -18; } }
+  </style>
+  <defs>
+    <linearGradient id="qp-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5eead4"/>
+      <stop offset="0.45" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#a78bfa"/>
+    </linearGradient>
+    <radialGradient id="qp-glowA" cx="1" cy="0" r="0.75">
+      <stop offset="0" stop-color="#a78bfa" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="qp-glowB" cx="0" cy="1" r="0.7">
+      <stop offset="0" stop-color="#5eead4" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#5eead4" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="qp-dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="1.2" fill="#ffffff" fill-opacity="0.07"/>
+    </pattern>
+    <filter id="qp-soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="24" stdDeviation="26" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+    <filter id="qp-blur"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+
+  <!-- background -->
+  <g class="bg">
+    <rect width="1200" height="600" fill="#070b14"/>
+    <rect width="1200" height="600" fill="url(#qp-dots)"/>
+    <rect width="1200" height="600" fill="url(#qp-glowA)"/>
+    <rect width="1200" height="600" fill="url(#qp-glowB)"/>
+  </g>
+
+  <!-- browser window -->
+  <g filter="url(#qp-soft)">
+    <rect x="150" y="60" width="900" height="470" rx="22" fill="#0b1222" stroke="#ffffff" stroke-opacity="0.1"/>
+  </g>
+  <path d="M150 82a22 22 0 0 1 22-22h856a22 22 0 0 1 22 22v40H150z" fill="#ffffff" fill-opacity="0.035"/>
+  <line x1="150" y1="122" x2="1050" y2="122" stroke="#ffffff" stroke-opacity="0.08"/>
+  <circle cx="182" cy="91" r="6.5" fill="#ff5f57" fill-opacity="0.75"/>
+  <circle cx="204" cy="91" r="6.5" fill="#febc2e" fill-opacity="0.75"/>
+  <circle cx="226" cy="91" r="6.5" fill="#28c840" fill-opacity="0.75"/>
+
+  <!-- back / forward: history works -->
+  <g stroke="#8d9ab0" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M266 91h-14m6-6-6 6 6 6"/>
+    <path d="M284 91h14m-6-6 6 6-6 6"/>
+  </g>
+
+  <!-- address bar: every token has a fixed x so wires line up whatever the font -->
+  <rect x="316" y="75" width="640" height="32" rx="16" fill="#ffffff" fill-opacity="0.05" stroke="#ffffff" stroke-opacity="0.08"/>
+  <text class="mono" y="96" font-size="15" font-weight="600">
+    <tspan x="336" fill="#8d9ab0" font-weight="400">/books?</tspan>
+    <tspan x="404" class="tok t-q" fill="#5eead4">q=dune</tspan>
+    <tspan x="466" fill="#5d6a80" font-weight="400">&amp;</tspan>
+    <tspan x="480" class="tok t-status" fill="#60a5fa">status=read</tspan>
+    <tspan x="588" fill="#5d6a80" font-weight="400">&amp;</tspan>
+    <tspan x="602" class="tok t-page" fill="#8b9cf9">page=2</tspan>
+    <tspan x="664" fill="#5d6a80" font-weight="400">&amp;</tspan>
+    <tspan x="678" class="tok t-book" fill="#a78bfa">book=42</tspan>
+  </text>
+
+  <!-- share: the URL is the state -->
+  <g transform="translate(976 79)">
+    <rect width="54" height="24" rx="12" fill="url(#qp-grad)" fill-opacity="0.16" stroke="url(#qp-grad)" stroke-opacity="0.6"/>
+    <text x="27" y="16.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="#d5dce7">Share</text>
+  </g>
+
+  <!-- list of books (not driven by a single param) -->
+  <g class="rest">
+    <rect x="190" y="236" width="496" height="58" rx="14" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.08"/>
+    <rect x="204" y="248" width="26" height="34" rx="4" fill="#5eead4" fill-opacity="0.5"/>
+    <rect x="246" y="253" width="190" height="10" rx="5" fill="#d5dce7" fill-opacity="0.75"/>
+    <rect x="246" y="271" width="120" height="8" rx="4" fill="#8d9ab0" fill-opacity="0.5"/>
+
+    <rect x="190" y="372" width="496" height="58" rx="14" fill="#ffffff" fill-opacity="0.035" stroke="#ffffff" stroke-opacity="0.08"/>
+    <rect x="204" y="384" width="26" height="34" rx="4" fill="#60a5fa" fill-opacity="0.5"/>
+    <rect x="246" y="389" width="170" height="10" rx="5" fill="#d5dce7" fill-opacity="0.75"/>
+    <rect x="246" y="407" width="100" height="8" rx="4" fill="#8d9ab0" fill-opacity="0.5"/>
+  </g>
+
+  <!-- page=1 / page=3 (inactive) -->
+  <g class="rest" font-size="14" font-weight="600" text-anchor="middle">
+    <rect x="466" y="458" width="36" height="36" rx="10" fill="#ffffff" fill-opacity="0.03" stroke="#ffffff" stroke-opacity="0.08"/>
+    <text x="484" y="481" fill="#8d9ab0">1</text>
+    <rect x="578" y="458" width="36" height="36" rx="10" fill="#ffffff" fill-opacity="0.03" stroke="#ffffff" stroke-opacity="0.08"/>
+    <text x="596" y="481" fill="#8d9ab0">3</text>
+  </g>
+
+  <!-- ===== q=dune → search field ===== -->
+  <g class="param p-q" color="#5eead4">
+    <rect class="hit" x="398" y="76" width="62" height="30"/>
+    <path class="wire" d="M431 110 C431 140 300 140 300 172" fill="none" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="431" cy="110" r="4" fill="#5eead4"/>
+    <g class="target">
+      <rect x="190" y="172" width="230" height="40" rx="12" fill="#5eead4" fill-opacity="0.07" stroke="#5eead4" stroke-opacity="0.55"/>
+      <circle cx="213" cy="190" r="7" fill="none" stroke="#5eead4" stroke-width="2"/>
+      <path d="m218 195 5 5" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/>
+      <text x="234" y="197" font-size="16" fill="#eef2f7">dune</text>
+      <rect x="273" y="182" width="2" height="20" fill="#5eead4"/>
+    </g>
+  </g>
+
+  <!-- ===== status=read → filter tabs ===== -->
+  <g class="param p-status" color="#60a5fa">
+    <rect class="hit" x="474" y="76" width="110" height="30"/>
+    <path class="wire" d="M529 110 C529 140 563 140 563 172" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="529" cy="110" r="4" fill="#60a5fa"/>
+    <g class="target" font-size="14" font-weight="600" text-anchor="middle">
+      <rect x="440" y="172" width="78" height="40" rx="12" fill="#ffffff" fill-opacity="0.03" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="479" y="197" fill="#8d9ab0">All</text>
+      <rect x="524" y="172" width="78" height="40" rx="12" fill="#60a5fa" fill-opacity="0.14" stroke="#60a5fa" stroke-opacity="0.65"/>
+      <text x="563" y="197" fill="#eef2f7">Read</text>
+      <rect x="608" y="172" width="78" height="40" rx="12" fill="#ffffff" fill-opacity="0.03" stroke="#ffffff" stroke-opacity="0.08"/>
+      <text x="647" y="197" fill="#8d9ab0">To read</text>
+    </g>
+  </g>
+
+  <!-- ===== page=2 → pagination (wire goes round the list) ===== -->
+  <g class="param p-page" color="#8b9cf9">
+    <rect class="hit" x="596" y="76" width="64" height="30"/>
+    <path class="wire" d="M629 110 C629 140 704 140 704 180 L704 502 Q704 512 694 512 L550 512 Q540 512 540 502 L540 496" fill="none" stroke="#8b9cf9" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="629" cy="110" r="4" fill="#8b9cf9"/>
+    <g class="target" font-size="14" font-weight="600" text-anchor="middle">
+      <rect x="522" y="458" width="36" height="36" rx="10" fill="#8b9cf9" fill-opacity="0.2" stroke="#8b9cf9" stroke-opacity="0.8"/>
+      <text x="540" y="481" fill="#eef2f7">2</text>
+    </g>
+  </g>
+
+  <!-- ===== book=42 → highlighted row + detail panel ===== -->
+  <g class="param p-book" color="#a78bfa">
+    <rect class="hit" x="672" y="76" width="72" height="30"/>
+    <path class="wire" d="M710 110 C710 140 820 140 820 182" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="710" cy="110" r="4" fill="#a78bfa"/>
+    <g class="target">
+      <rect x="190" y="304" width="496" height="58" rx="14" fill="#a78bfa" fill-opacity="0.08" stroke="#a78bfa" stroke-opacity="0.5"/>
+      <rect x="204" y="316" width="26" height="34" rx="4" fill="#a78bfa" fill-opacity="0.7"/>
+      <rect x="246" y="321" width="230" height="10" rx="5" fill="#eef2f7" fill-opacity="0.9"/>
+      <rect x="246" y="339" width="140" height="8" rx="4" fill="#8d9ab0" fill-opacity="0.55"/>
+
+      <rect x="722" y="182" width="290" height="312" rx="18" fill="#a78bfa" fill-opacity="0.25" filter="url(#qp-blur)"/>
+      <rect x="722" y="182" width="290" height="312" rx="18" fill="#0e1528" stroke="#a78bfa" stroke-opacity="0.6"/>
+      <rect x="744" y="182" width="246" height="2" rx="1" fill="url(#qp-grad)"/>
+      <rect x="744" y="206" width="74" height="100" rx="8" fill="#a78bfa" fill-opacity="0.75"/>
+      <rect x="744" y="206" width="74" height="100" rx="8" fill="url(#qp-grad)" fill-opacity="0.35"/>
+      <rect x="834" y="212" width="150" height="12" rx="6" fill="#eef2f7" fill-opacity="0.9"/>
+      <rect x="834" y="234" width="96" height="9" rx="4.5" fill="#8d9ab0" fill-opacity="0.6"/>
+      <g transform="translate(834 258)">
+        <rect width="64" height="22" rx="11" fill="#60a5fa" fill-opacity="0.16" stroke="#60a5fa" stroke-opacity="0.6"/>
+        <text x="32" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="#d5dce7">Read</text>
+      </g>
+      <rect x="744" y="330" width="246" height="8" rx="4" fill="#8d9ab0" fill-opacity="0.35"/>
+      <rect x="744" y="348" width="226" height="8" rx="4" fill="#8d9ab0" fill-opacity="0.35"/>
+      <rect x="744" y="366" width="236" height="8" rx="4" fill="#8d9ab0" fill-opacity="0.35"/>
+      <rect x="744" y="384" width="150" height="8" rx="4" fill="#8d9ab0" fill-opacity="0.35"/>
+      <text class="mono" x="744" y="466" font-size="12.5" fill="#a78bfa">// opened from ?book=42</text>
+    </g>
+  </g>
+
+  <!-- caption under the window -->
+  <g class="mono" font-size="15" text-anchor="middle">
+    <text class="qcap cap-default" x="600" y="570" fill="#8d9ab0">every piece of UI state lives in the URL: shareable, bookmarkable, back-button friendly</text>
+    <text class="qcap cap-q" x="600" y="570" fill="#5eead4">q=dune  →  the search field is filled on load</text>
+    <text class="qcap cap-status" x="600" y="570" fill="#60a5fa">status=read  →  the right filter tab is selected</text>
+    <text class="qcap cap-page" x="600" y="570" fill="#8b9cf9">page=2  →  a shared link lands on the same page</text>
+    <text class="qcap cap-book" x="600" y="570" fill="#a78bfa">book=42  →  even the open detail panel survives a reload</text>
+  </g>
+</svg>

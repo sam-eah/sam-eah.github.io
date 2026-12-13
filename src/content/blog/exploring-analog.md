@@ -2,6 +2,7 @@
 title: 'Exploring Analog JS'
 description: ''
 pubDate: 'Nov 30 2022'
+tags: [angular, frontend]
 heroImage: '/analog.JPG'
 ---
 

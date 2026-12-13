@@ -2,6 +2,7 @@
 title: 'Reactive DB ↔ Server ↔ Client connection with webSockets and Postgres `LISTEN/NOTIFY`'
 description: ''
 pubDate: 'Aug 17 2025'
+tags: [postgres, backend]
 heroImage: '/db-sync.PNG'
 ---
  

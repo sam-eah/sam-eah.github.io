@@ -48,5 +48,36 @@ export function isArchived(post: Post, years = 3): boolean {
   return (post.data.updatedDate ?? post.data.pubDate) < limit;
 }
 
+/** Display names for tag slugs (unknown slugs are shown as-is). */
+const TAG_LABELS: Record<string, string> = {
+  api: 'APIs',
+  angular: 'Angular',
+  architecture: 'Architecture',
+  aws: 'AWS',
+  backend: 'Backend',
+  devops: 'DevOps',
+  frontend: 'Frontend',
+  gis: 'GIS',
+  nuxt: 'Nuxt',
+  performance: 'Performance',
+  postgres: 'Postgres',
+  python: 'Python',
+  react: 'React',
+  state: 'State management',
+  svelte: 'Svelte',
+  terraform: 'Terraform',
+  typescript: 'TypeScript',
+  ux: 'UX',
+};
+export const tagLabel = (tag: string) => TAG_LABELS[tag] ?? tag;
+export const tagUrl = (tag: string) => `/blog/?tag=${encodeURIComponent(tag)}`;
+
+/** Tags with their post count, most used first. */
+export function tagCounts(posts: Post[]): [string, number][] {
+  const counts = new Map<string, number>();
+  for (const post of posts) for (const tag of post.data.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || tagLabel(a[0]).localeCompare(tagLabel(b[0])));
+}
+
 /** View-transition names shared by a post's card and its page. */
 export const vt = (post: Pick<Post, 'id'>, part: 'img' | 'title' | 'date') => `post-${part}-${post.id}`;

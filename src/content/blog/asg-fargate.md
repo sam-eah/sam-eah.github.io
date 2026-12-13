@@ -2,7 +2,8 @@
 title: 'Autoscale AWS Fargate containers with high availability'
 description: ''
 pubDate: 'Aug 11 2023'
-heroImage: '/world_map_outline.png'
+tags: [aws, devops, terraform]
+heroImage: '/covers/asg-fargate.svg'
 ---
 
 Let's imagine a very simple dotnet application that allows you to write messages in a database. Messages are stored with their timestamps. How could you make this application scale? We'll explore a solution written with terraform using AWS provider.

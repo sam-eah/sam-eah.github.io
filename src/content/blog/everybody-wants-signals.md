@@ -2,6 +2,7 @@
 title: 'Everybody wants Signals'
 description: ''
 pubDate: 'Feb 03 2023'
+tags: [frontend, state]
 heroImage: '/solidjs.JPG'
 ---
 

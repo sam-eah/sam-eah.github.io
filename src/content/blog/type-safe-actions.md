@@ -2,6 +2,7 @@
 title: 'Type-safe actions in typescript with zod and async support'
 description: ''
 pubDate: 'Aug 20 2025'
+tags: [typescript, api]
 heroImage: '/type-safe-actions.PNG'
 ---
 

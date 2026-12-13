@@ -2,7 +2,8 @@
 title: 'In defense of Query Params'
 description: ''
 pubDate: 'Jul 15 2023'
-heroImage: '/90s_pc.png'
+tags: [frontend, ux, nuxt]
+heroImage: '/covers/queryparams.svg'
 ---
 
 It's always interesting to notice how web applications often don't make the most of using website addresses (URLs) to show what's happening on a page. In my opinion, URLs should be the go-to way to keep track of what's going on. They can be saved, shared, and easily moved through by using the browser's back and forward buttons.

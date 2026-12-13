@@ -2,7 +2,8 @@
 title: 'Just show a spinner'
 description: ''
 pubDate: 'Mar 03 2024'
-heroImage: '/loading_spinner.png'
+tags: [ux, frontend]
+heroImage: '/covers/just_show_a_spinner.svg'
 ---
 
 In the wild world of web development, making your users happy is the golden rule. So, let's talk about something simple yet seriously effective: "just show a spinner."

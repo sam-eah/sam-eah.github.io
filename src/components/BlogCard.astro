@@ -1,6 +1,6 @@
 ---
 import FormattedDate from './FormattedDate.astro';
-import { readingTime, summary, vt, type Post } from '~/lib/posts';
+import { readingTime, summary, tagLabel, vt, type Post } from '~/lib/posts';
 
 interface Props {
   post: Post;
@@ -52,6 +52,16 @@ const accent = ['', 'blue', 'violet'][index % 3];
     <p class:list={['text-[15px] leading-relaxed text-muted', featured ? 'line-clamp-4' : 'line-clamp-3']}>
       {summary(post)}
     </p>
+
+    {
+      post.data.tags.length > 0 && (
+        <div class="flex flex-wrap gap-1.5">
+          {post.data.tags.map((tag) => (
+            <span class="tag">{tagLabel(tag)}</span>
+          ))}
+        </div>
+      )
+    }
 
     <span class="link-arrow mt-auto pt-2">
       Read article

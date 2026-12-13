@@ -2,6 +2,7 @@
 title: 'React auto-scrolling hook'
 description: ''
 pubDate: 'Jul 27 2023'
+tags: [react, frontend]
 heroImage: '/react.JPG'
 ---
 

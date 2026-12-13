@@ -2,6 +2,7 @@
 title: 'Coming around Angular'
 description: ''
 pubDate: 'Apr 01 2023'
+tags: [angular, frontend]
 heroImage: '/angular.JPG'
 ---
 

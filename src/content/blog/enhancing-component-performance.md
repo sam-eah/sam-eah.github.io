@@ -2,8 +2,9 @@
 title: 'Enhancing component performance in javaScript frontend frameworks'
 description: ''
 pubDate: 'Aug 21 2023'
+tags: [frontend, react, performance]
 updatedDate: 'Mar 09 2024'
-heroImage: '/js-frameworks.jpg'
+heroImage: '/covers/enhancing-component-performance.svg'
 ---
 
 Welcome to an in-depth exploration of component performance within the realm of JavaScript frontend frameworks. In this article, we will navigate through crucial aspects that significantly impact component performance, such as rendering optimizations, virtual DOM implementations, state management strategies, and the intricacies of reactive data flows. By delving into these components' behaviors and underlying mechanisms, we aim to empower developers with insights and techniques that will elevate the performance metrics of their applications.

@@ -2,6 +2,7 @@
 title: 'Deploy Nuxt SPA to Firebase'
 description: ''
 pubDate: 'Nov 14, 2019'
+tags: [nuxt, devops]
 heroImage: '/nuxt.jpg'
 ---
 

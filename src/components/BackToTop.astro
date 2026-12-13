@@ -1,0 +1,123 @@
+---
+/**
+ * Floating "back to top" button. Its ring fills up as the reader progresses
+ * through the element matched by `target` (the article by default).
+ */
+interface Props {
+  target?: string;
+}
+
+const { target = 'article' } = Astro.props;
+---
+
+<button type="button" class="to-top" data-to-top data-target={target} aria-label="Back to top" title="Back to top">
+  <svg class="to-top-ring" viewBox="0 0 52 52" aria-hidden="true">
+    <defs>
+      <linearGradient id="to-top-grad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="rgb(var(--teal))"></stop>
+        <stop offset="0.5" stop-color="rgb(var(--blue))"></stop>
+        <stop offset="1" stop-color="rgb(var(--violet))"></stop>
+      </linearGradient>
+    </defs>
+    <circle class="track" cx="26" cy="26" r="24"></circle>
+    <circle class="progress" cx="26" cy="26" r="24" pathLength="100" data-progress></circle>
+  </svg>
+  <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 19V5M5 12l7-7 7 7"></path>
+  </svg>
+</button>
+
+<style>
+  .to-top {
+    position: fixed;
+    right: clamp(1rem, 3vw, 2rem);
+    bottom: clamp(1rem, 3vw, 2rem);
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 999px;
+    color: rgb(var(--ink));
+    background: rgb(var(--bg) / 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.6);
+    opacity: 0;
+    translate: 0 12px;
+    pointer-events: none;
+    transition:
+      opacity 0.25s,
+      translate 0.25s,
+      box-shadow 0.25s;
+    /* stays put during page transitions */
+    view-transition-name: to-top;
+  }
+  .to-top.visible {
+    opacity: 1;
+    translate: 0 0;
+    pointer-events: auto;
+  }
+  .to-top:hover {
+    box-shadow: 0 0 28px -4px rgb(var(--teal) / 0.55);
+  }
+  .to-top:hover .arrow {
+    translate: 0 -2px;
+  }
+
+  .to-top-ring {
+    position: absolute;
+    inset: 0;
+    rotate: -90deg;
+  }
+  .track {
+    fill: none;
+    stroke: rgb(var(--border-strong));
+    stroke-width: 2.5;
+  }
+  .progress {
+    fill: none;
+    stroke: url(#to-top-grad);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+  }
+  .arrow {
+    width: 20px;
+    height: 20px;
+    transition: translate 0.2s;
+  }
+</style>
+
+<script>
+  let frame = 0;
+
+  function update() {
+    const button = document.querySelector<HTMLElement>('[data-to-top]');
+    if (!button) return;
+    const target = document.querySelector<HTMLElement>(button.dataset.target || 'article') ?? document.body;
+    const rect = target.getBoundingClientRect();
+    const start = rect.top + scrollY;
+    const length = Math.max(1, rect.height - innerHeight);
+    const progress = Math.min(1, Math.max(0, (scrollY - start) / length));
+    button.querySelector<SVGElement>('[data-progress]')?.style.setProperty('stroke-dashoffset', String(100 - progress * 100));
+    button.setAttribute('aria-label', `Back to top (${Math.round(progress * 100)}% read)`);
+    button.classList.toggle('visible', scrollY > 480);
+  }
+
+  const schedule = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(update);
+  };
+
+  addEventListener('scroll', schedule, { passive: true });
+  addEventListener('resize', schedule);
+  document.addEventListener('astro:page-load', schedule);
+  document.addEventListener('click', (event) => {
+    if ((event.target as Element).closest?.('[data-to-top]')) {
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    }
+  });
+</script>

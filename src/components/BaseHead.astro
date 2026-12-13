@@ -63,7 +63,12 @@ const { title, description, image = '/old_computer.png', type = 'website' } = As
     apply(document);
     if (!window.__themeHooked) {
       window.__themeHooked = true;
-      document.addEventListener('astro:before-swap', (e) => apply(e.newDocument));
+      document.addEventListener('astro:before-swap', (e) => {
+        apply(e.newDocument);
+        // Rise-in animations are for the first load only: after a client-side
+        // navigation the view transition already animates the page in.
+        e.newDocument.documentElement.classList.add('no-rise');
+      });
       window.addEventListener('storage', (e) => e.key === 'theme' && apply(document));
     }
   })();

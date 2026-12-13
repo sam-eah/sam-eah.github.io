@@ -2,7 +2,8 @@
 title: 'Web GIS app part 2 - front-end'
 description: ''
 pubDate: 'Nov 02 2021'
-heroImage: '/future_town.png'
+tags: [gis, frontend, angular]
+heroImage: '/covers/web-gis-app-part-2-front.svg'
 ---
 
 ## Setup

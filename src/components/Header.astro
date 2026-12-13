@@ -13,12 +13,12 @@ const searchIndex = (await getPosts()).map((post) => ({
 ---
 
 <header class="site-header">
-  <nav class="mx-auto flex h-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+  <nav class="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-5 sm:gap-4 sm:px-8">
     <a href="/" class="group flex items-center gap-3" aria-label="Home">
-      <span class="logo-ring">
+      <span class="logo-ring shrink-0">
         <img src="/favicon-32x32.png" alt="" width="32" height="32" class="h-8 w-8 rounded-full" />
       </span>
-      <span class="text-[15px] font-semibold tracking-tight text-ink">
+      <span class="whitespace-nowrap text-[15px] font-semibold tracking-tight text-ink max-sm:sr-only">
         {SITE_TITLE}<span class="accent">.</span>
       </span>
     </a>
@@ -28,7 +28,7 @@ const searchIndex = (await getPosts()).map((post) => ({
       <HeaderLink href="/cv">About</HeaderLink>
     </div>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-1 sm:gap-2">
       <Search client:idle posts={searchIndex} />
 
       <button
@@ -54,7 +54,7 @@ const searchIndex = (await getPosts()).map((post) => ({
         </svg>
       </button>
 
-      <a href="https://github.com/sam-eah" target="_blank" rel="noopener" class="icon-btn" aria-label="GitHub">
+      <a href="https://github.com/sam-eah" target="_blank" rel="noopener" class="icon-btn max-sm:hidden" aria-label="GitHub">
         <svg viewBox="0 0 16 16" aria-hidden="true" class="h-4 w-4">
           <path
             fill="currentColor"
@@ -78,6 +78,16 @@ const searchIndex = (await getPosts()).map((post) => ({
     border-bottom: 1px solid rgb(var(--border));
     /* the header stays put while the page underneath transitions */
     view-transition-name: site-header;
+    transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* slides away while reading down, comes back as soon as the reader scrolls up */
+  :global(html.header-hidden) .site-header {
+    translate: 0 -100%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header {
+      transition: none;
+    }
   }
   .logo-ring {
     display: grid;
@@ -92,3 +102,36 @@ const searchIndex = (await getPosts()).map((post) => ({
     box-shadow: 0 0 26px rgb(var(--teal) / 0.6);
   }
 </style>
+
+<script>
+  // Hide the header on scroll down, show it on scroll up. The listener lives on
+  // window, so it survives client-side navigation; the class is reset on each page.
+  const root = document.documentElement;
+  let lastY = window.scrollY;
+  let frame = 0;
+
+  const update = () => {
+    const y = window.scrollY;
+    const delta = y - lastY;
+    const header = document.querySelector<HTMLElement>('.site-header');
+    // keep it visible near the top, while something in it has focus or a dialog is open
+    const pinned =
+      y < 120 || !!header?.matches(':focus-within') || !!document.querySelector('dialog[open]');
+    if (pinned || delta < -6) root.classList.remove('header-hidden');
+    else if (delta > 6) root.classList.add('header-hidden');
+    if (Math.abs(delta) > 6 || pinned) lastY = y;
+  };
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    },
+    { passive: true },
+  );
+  document.addEventListener('astro:page-load', () => {
+    root.classList.remove('header-hidden');
+    lastY = window.scrollY;
+  });
+</script>

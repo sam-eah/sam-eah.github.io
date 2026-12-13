@@ -2,7 +2,8 @@
 title: 'Web GIS app part 1 - back-end'
 description: ''
 pubDate: 'Nov 01 2021'
-heroImage: '/future_town.png'
+tags: [gis, backend, postgres]
+heroImage: '/covers/web-gis-app-part-1-back.svg'
 ---
 
 ## Prerequisite

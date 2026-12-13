@@ -1,29 +1,42 @@
 ---
 import Layout from '../../layouts/layout.astro';
 import BlogCard from '../../components/BlogCard.astro';
-import { getPosts } from '~/lib/posts';
+import { getPosts, tagCounts, tagLabel } from '~/lib/posts';
 
 const posts = await getPosts();
 const byYear = Map.groupBy(posts, (post) => post.data.pubDate.getFullYear());
+const tags = tagCounts(posts);
 ---
 
-<Layout title="Blog" description="Every article, newest first.">
-  <section class="mx-auto max-w-6xl px-5 pt-16 sm:px-8 md:pt-20">
+<Layout title="Blog" description="Every article, newest first, filterable by topic.">
+  <section class="mx-auto max-w-6xl px-5 pt-8 sm:px-8 sm:pt-16 md:pt-20" data-tag-filter>
     <span class="eyebrow rise">Blog</span>
     <h1 class="rise mt-5 text-4xl font-bold tracking-tight text-ink md:text-5xl" style="--i:1">
-      All articles <span class="accent">({posts.length})</span>
+      <span data-filter-title>All articles</span> <span class="accent">(<span data-filter-count>{posts.length}</span>)</span>
     </h1>
+
+    <!-- Filter state lives in the URL (?tag=aws): shareable, back-button friendly -->
+    <div class="rise mt-8 flex flex-wrap gap-2" style="--i:2" role="group" aria-label="Filter by tag">
+      <button type="button" class="tag" data-tag="" aria-pressed="true">All <span class="count">{posts.length}</span></button>
+      {
+        tags.map(([tag, count]) => (
+          <button type="button" class="tag" data-tag={tag} data-label={tagLabel(tag)} aria-pressed="false">
+            {tagLabel(tag)} <span class="count">{count}</span>
+          </button>
+        ))
+      }
+    </div>
 
     {
       [...byYear].map(([year, yearPosts]) => (
-        <div class="mt-14">
+        <div class="mt-14" data-year>
           <h2 class="mb-6 flex items-center gap-4 font-mono text-sm text-dim">
             {year}
             <span class="h-px flex-1 bg-line" />
           </h2>
           <ul class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {yearPosts.map((post) => (
-              <li>
+              <li data-tags={post.data.tags.join(' ')}>
                 <BlogCard post={post} index={posts.indexOf(post)} />
               </li>
             ))}
@@ -33,3 +46,55 @@ const byYear = Map.groupBy(posts, (post) => post.data.pubDate.getFullYear());
     }
   </section>
 </Layout>
+
+<script>
+  function setupTagFilter() {
+    const root = document.querySelector<HTMLElement>('[data-tag-filter]');
+    if (!root) return;
+
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('button[data-tag]')];
+    const items = [...root.querySelectorAll<HTMLElement>('li[data-tags]')];
+    const years = [...root.querySelectorAll<HTMLElement>('[data-year]')];
+    const title = root.querySelector('[data-filter-title]')!;
+    const count = root.querySelector('[data-filter-count]')!;
+
+    const render = (tag: string) => {
+      let visible = 0;
+      for (const item of items) {
+        const show = !tag || item.dataset.tags!.split(' ').includes(tag);
+        item.hidden = !show;
+        if (show) visible++;
+      }
+      for (const year of years) year.hidden = !year.querySelector('li:not([hidden])');
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.tag === tag));
+      const active = buttons.find((b) => b.dataset.tag === tag);
+      title.textContent = tag && active ? `${active.dataset.label} articles` : 'All articles';
+      count.textContent = String(visible);
+    };
+
+    const select = (tag: string) => {
+      const url = new URL(location.href);
+      if (tag) url.searchParams.set('tag', tag);
+      else url.searchParams.delete('tag');
+      history.replaceState(history.state, '', url);
+      // Cards carry view-transition names, so they glide to their new place.
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !reduce) document.startViewTransition(() => render(tag));
+      else render(tag);
+    };
+
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const current = new URL(location.href).searchParams.get('tag') ?? '';
+        const tag = button.dataset.tag!;
+        select(tag === current ? '' : tag);
+      });
+    }
+
+    const initial = new URL(location.href).searchParams.get('tag') ?? '';
+    render(buttons.some((b) => b.dataset.tag === initial) ? initial : '');
+  }
+
+  // Runs on first load and after every client-side navigation.
+  document.addEventListener('astro:page-load', setupTagFilter);
+</script>
