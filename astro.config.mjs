@@ -1,26 +1,25 @@
 import { defineConfig } from 'astro/config';
-import prefetch from '@astrojs/prefetch';
 import svelte from '@astrojs/svelte';
-import path from 'path';
-import { fileURLToPath } from 'url';
-
-import tailwind from '@astrojs/tailwind';
-// import mdx from '@astrojs/mdx';
+import sitemap from '@astrojs/sitemap';
+import tailwindcss from '@tailwindcss/vite';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://sam-eah.github.io',
-  integrations: [
-    // mdx(),
-    prefetch(),
-    svelte(),
-    tailwind({
-      applyBaseStyles: false,
-    }),
-  ],
+  // Prefetch links on hover so client-side navigations feel instant.
+  prefetch: true,
+  integrations: [svelte(), sitemap()],
+  markdown: {
+    shikiConfig: {
+      theme: 'tokyo-night',
+    },
+  },
   vite: {
+    plugins: [tailwindcss()],
     resolve: {
       alias: {
         '~': path.resolve(__dirname, './src'),

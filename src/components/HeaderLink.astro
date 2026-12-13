@@ -2,28 +2,55 @@
 import type { HTMLAttributes } from 'astro/types';
 
 type Props = HTMLAttributes<'a'> & {
-  alias?: string;
+  /** Extra path prefix that should also mark this link as active. */
+  match?: string;
 };
 
-const { href, class: className, alias, ...props } = Astro.props;
+const { href, class: className, match, ...props } = Astro.props;
 
-const { pathname } = Astro.url;
-const isActive =
-  href === pathname ||
-  href === pathname.replace(/\/$/, '') ||
-  (alias && pathname.includes(alias));
+const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
+const target = String(href).replace(/\/$/, '') || '/';
+const isActive = pathname === target || (!!match && pathname.startsWith(match));
 ---
 
 <a
   href={href}
-  class:list={[
-    'inline-block px-3 py-2 transition-all duration-200 text-gray-400 hover:text-red-300 hover:scale-105',
-    className,
-    {
-      'font-medium border-b-2 border-red-600 text-red-400': isActive,
-    },
-  ]}
+  class:list={['nav-link', className, { active: isActive }]}
+  aria-current={isActive ? 'page' : undefined}
   {...props}
 >
   <slot />
 </a>
+
+<style>
+  .nav-link {
+    position: relative;
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 500;
+    color: rgb(var(--muted));
+    transition: color 0.2s, background 0.2s;
+  }
+  .nav-link:hover {
+    color: rgb(var(--ink));
+    background: rgb(var(--panel-2));
+  }
+  .nav-link.active {
+    color: rgb(var(--ink));
+    background: rgb(var(--panel-2));
+    box-shadow: inset 0 0 0 1px rgb(var(--border));
+  }
+  .nav-link.active::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -9px;
+    width: 18px;
+    height: 2px;
+    margin-left: -9px;
+    border-radius: 2px;
+    background: var(--grad);
+    box-shadow: 0 0 10px rgb(var(--teal) / 0.8);
+  }
+</style>

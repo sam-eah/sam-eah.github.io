@@ -1,156 +1,258 @@
 <script lang="ts">
-  import { onMount, onDestroy } from "svelte";
-  import fuzzy from "fuzzy";
+  import { onMount } from 'svelte';
+  import fuzzy from 'fuzzy';
+  import { navigate } from 'astro:transitions/client';
 
-  interface Post {
+  interface SearchItem {
     id: string;
-    slug: string;
-    body: string;
-    collection: string;
-    data: {
-      title: string;
-      description: string;
-      pubDate: Date;
-      updatedDate?: Date;
-      heroImage?: string;
-    };
+    title: string;
+    summary: string;
+    date: string;
   }
 
-  export let posts: Post[] = [];
+  let { posts = [] }: { posts: SearchItem[] } = $props();
 
-  let dialog: HTMLDialogElement;
-  let query = '';
+  let dialog: HTMLDialogElement | undefined = $state();
+  let input: HTMLInputElement | undefined = $state();
+  let query = $state('');
+  let selected = $state(0);
+  let shortcut = $state('Ctrl');
 
-  // Declarative search
-  $: filteredPosts = query
-    ? fuzzy
-        .filter(query, posts, { extract: (el: Post) => el.data.title })
-        .map((r) => r.original)
-    : [];
+  // Fuzzy on titles (typo-tolerant), then plain substring matches in summaries.
+  function search(q: string): SearchItem[] {
+    const byTitle = fuzzy.filter(q, posts, { extract: (p) => p.title }).map((r) => r.original);
+    const needle = q.toLowerCase();
+    const bySummary = posts.filter((p) => !byTitle.includes(p) && p.summary.toLowerCase().includes(needle));
+    return [...byTitle, ...bySummary].slice(0, 8);
+  }
 
-  // platform detection must run in onMount
-  let isMac = false;
-  let shortcutKey = 'Ctrl'; // default
+  const results = $derived(query.trim() ? search(query.trim()) : posts.slice(0, 6));
+
+  $effect(() => {
+    // reset the highlighted row whenever the result list changes
+    void results;
+    selected = 0;
+  });
 
   function open() {
     dialog?.showModal();
-    dialog?.querySelector<HTMLInputElement>('input')?.focus();
+    input?.select();
   }
 
-  function close(event: MouseEvent) {
-    if (event.target === dialog) dialog.close();
+  function go(item: SearchItem | undefined) {
+    if (!item) return;
+    dialog?.close();
+    navigate(`/blog/${item.id}/`);
   }
 
-  let handleKeydown: (e: KeyboardEvent) => void;
+  function onInputKey(event: KeyboardEvent) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      selected = Math.min(selected + 1, results.length - 1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      selected = Math.max(selected - 1, 0);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      go(results[selected]);
+    }
+  }
 
-  onMount(async () => {
-    isMac = navigator.platform.toUpperCase().includes('MAC');
-    shortcutKey = isMac ? '⌘' : 'Ctrl';
-    handleKeydown = (event: KeyboardEvent) => {
-      // navigator is safe here because this code runs on the client
-      const isMac = navigator.platform.toUpperCase().includes("MAC");
-      const ctrlOrCmd = isMac ? event.metaKey : event.ctrlKey;
-
-      if (ctrlOrCmd && event.key.toLowerCase() === "k") {
+  onMount(() => {
+    const isMac = /mac|iphone|ipad/i.test(navigator.userAgent);
+    shortcut = isMac ? '⌘' : 'Ctrl';
+    const onKey = (event: KeyboardEvent) => {
+      if ((isMac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         open();
       }
     };
-
-    window.addEventListener("keydown", handleKeydown);
-  });
-
-  onDestroy(() => {
-    if (handleKeydown) window.removeEventListener("keydown", handleKeydown);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   });
 </script>
 
-<div class="relative group">
-  <!-- Search button -->
-  <button
-    on:click={open}
-    type="button"
-    aria-label="Search posts"
-    class="flex items-center justify-center w-8 h-8 rounded-full shadow-sm
-           bg-gray-200 dark:bg-gray-800 text-gray-900 dark:text-gray-100
-           transition-colors duration-200 hover:scale-105 active:scale-95
-           hover:text-red-800 dark:hover:text-red-300"
-  >
-    <!-- Magnifying glass SVG -->
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      class="w-4 h-4 block"
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      stroke-width="2"
-    >
-      <!-- Circle in center -->
-      <circle cx="11" cy="11" r="7" stroke-linecap="round" stroke-linejoin="round" />
-      <!-- Handle -->
-      <line x1="16" y1="16" x2="21" y2="21" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-  </button>
+<button type="button" class="trigger" onclick={open} aria-label="Search articles" aria-keyshortcuts="Control+K Meta+K">
+  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <path stroke-linecap="round" d="m16.5 16.5 4 4" />
+  </svg>
+  <span class="label">Search</span>
+  <kbd>{shortcut} K</kbd>
+</button>
 
-  <!-- Tooltip below -->
-  <span
-    class="absolute top-full mt-2 left-1/2 transform -translate-x-1/2
-          px-2 py-1 rounded text-xs font-medium
-          bg-gray-200 text-gray-900 dark:bg-gray-800 dark:text-white
-          opacity-0 group-hover:opacity-100 group-focus:opacity-100
-          transition-opacity duration-200 pointer-events-none whitespace-nowrap
-          items-center gap-1 hidden sm:flex"
-  >
-    <span class="flex items-center gap-2">
-      <span>Search</span>
-      <span class="inline-flex items-center gap-1">
-        <span class="inline-block px-2 py-1 text-xs font-semibold text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 rounded">{shortcutKey}</span>
-        <span class="inline-block px-2 py-1 text-xs font-semibold text-gray-900 dark:text-gray-100 bg-white dark:bg-gray-900 rounded">K</span>
-      </span>
-    </span>
-  </span>
-</div>
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<dialog bind:this={dialog} onclick={(e) => e.target === dialog && dialog?.close()} aria-label="Search articles">
+  <div class="panel">
+    <div class="field">
+      <svg class="h-4 w-4 shrink-0 text-dim" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path stroke-linecap="round" d="m16.5 16.5 4 4" />
+      </svg>
+      <input
+        bind:this={input}
+        bind:value={query}
+        onkeydown={onInputKey}
+        type="search"
+        placeholder="Search articles…"
+        aria-label="Search articles"
+        autocomplete="off"
+      />
+      <kbd>Esc</kbd>
+    </div>
 
-<!-- Dialog -->
-<!-- svelte-ignore a11y-click-events-have-key-events -->
-<!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-<dialog
-  bind:this={dialog}
-  on:click={close}
-  class="w-11/12 max-w-lg sm:max-w-2xl p-6 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100
-         backdrop:bg-black backdrop:bg-opacity-40 shadow-xl sm:shadow-2xl"
->
-  <form method="dialog" on:click|stopPropagation class="flex flex-col">
-    <input
-      type="text"
-      bind:value={query}
-      placeholder="Search posts..."
-      class="w-full px-4 py-3 mb-4 border border-gray-300 dark:border-gray-700 rounded-lg
-             focus:outline-none focus:ring-2 focus:ring-yellow-500 dark:focus:ring-yellow-400
-             bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100
-             placeholder-gray-500 dark:placeholder-gray-400 transition duration-200"
-      autofocus
-    />
+    <p class="caption">{query.trim() ? `${results.length} result${results.length === 1 ? '' : 's'}` : 'Latest articles'}</p>
 
-    {#if query}
-      <ul
-        class="max-h-96 overflow-y-auto divide-y divide-gray-200 dark:divide-gray-700 rounded-lg bg-white dark:bg-gray-900 shadow-inner"
-      >
-        {#if filteredPosts.length > 0}
-          {#each filteredPosts as post}
-            <li class="p-4 hover:bg-gray-50 dark:hover:bg-gray-800 transition">
-              <a href={`/blog/${post.slug}`} class="block">
-                <h2 class="font-semibold text-lg">{post.data.title}</h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400">
-                  {new Date(post.data.pubDate).toDateString()}
-                </p>
-              </a>
-            </li>
-          {/each}
-        {:else}
-          <li class="p-4 text-gray-500 dark:text-gray-400">No posts found</li>
-        {/if}
+    {#if results.length}
+      <ul role="listbox" aria-label="Results">
+        {#each results as item, i (item.id)}
+          <li role="option" aria-selected={i === selected}>
+            <a href="/blog/{item.id}/" class:selected={i === selected} onmouseenter={() => (selected = i)} onclick={() => dialog?.close()}>
+              <span class="title">{item.title}</span>
+              <span class="meta">{item.date} · {item.summary}</span>
+            </a>
+          </li>
+        {/each}
       </ul>
+    {:else}
+      <p class="empty">No article matches “{query}”.</p>
     {/if}
-  </form>
+  </div>
 </dialog>
+
+<style>
+  .trigger {
+    display: inline-flex;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0 0.65rem;
+    border-radius: 12px;
+    font-size: 13px;
+    color: rgb(var(--muted));
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--panel));
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+  .trigger:hover {
+    color: rgb(var(--ink));
+    border-color: rgb(var(--border-strong));
+    background: rgb(var(--panel-2));
+  }
+  .trigger .label,
+  .trigger kbd {
+    display: none;
+  }
+  @media (min-width: 640px) {
+    .trigger {
+      padding-right: 0.4rem;
+    }
+    .trigger .label,
+    .trigger kbd {
+      display: inline;
+    }
+  }
+
+  kbd {
+    padding: 0.1rem 0.4rem;
+    border-radius: 6px;
+    font: 500 11px/1.5 var(--font-mono);
+    color: rgb(var(--dim));
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--panel-2));
+  }
+
+  dialog {
+    width: min(640px, calc(100vw - 2rem));
+    max-height: min(560px, calc(100dvh - 6rem));
+    margin: 12vh auto auto;
+    padding: 0;
+    border-radius: 18px;
+    color: rgb(var(--text));
+    border: 1px solid rgb(var(--border-strong));
+    background: rgb(var(--bg));
+    box-shadow: 0 40px 120px -30px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(var(--teal) / 0.08);
+  }
+  dialog[open] {
+    animation: pop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  dialog::backdrop {
+    background: rgb(4 7 13 / 0.55);
+    backdrop-filter: blur(6px);
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.97;
+      translate: 0 -6px;
+    }
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    max-height: inherit;
+  }
+
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.95rem 1.1rem;
+    border-bottom: 1px solid rgb(var(--border));
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    color: rgb(var(--ink));
+    background: transparent;
+    outline: none;
+  }
+  input::placeholder {
+    color: rgb(var(--dim));
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .caption {
+    padding: 0.8rem 1.1rem 0.3rem;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgb(var(--dim));
+  }
+
+  ul {
+    overflow-y: auto;
+    padding: 0.25rem 0.5rem 0.6rem;
+  }
+  ul a {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+  }
+  ul a.selected {
+    border-color: rgb(var(--teal) / 0.3);
+    background: rgb(var(--teal) / 0.07);
+  }
+  .title {
+    font-weight: 600;
+    color: rgb(var(--ink));
+  }
+  .meta {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    color: rgb(var(--muted));
+  }
+  .empty {
+    padding: 1.5rem 1.1rem 1.75rem;
+    color: rgb(var(--muted));
+  }
+</style>

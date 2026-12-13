@@ -1,18 +1,31 @@
 ---
-import BlogPost from '../components/BlogPost.astro';
 import Layout from '../layouts/layout.astro';
-
-import * as myPost from '../content/other/technos.md';
+import { Content } from '../content/other/technos.md';
 import Mission from '~/components/Mission.svelte';
-const { Content } = myPost;
+
+const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
 ---
 
-<Layout>
-  <BlogPost
-    title='Resume'
-    heroImage='/old_computer.png'
-    pubDate={new Date()}>
-    <div class='flex flex-col gap-6'>
+<Layout title="About" description="Samy Echarif, lead full-stack developer: experience, missions and the tools I work with.">
+  <section class="mx-auto max-w-4xl px-5 pt-16 sm:px-8 md:pt-20">
+    <div class="flex flex-col items-start gap-8 sm:flex-row sm:items-center">
+      <span class="rise grid shrink-0 place-items-center rounded-full p-[3px]" style="background: var(--grad)">
+        <img src="/android-chrome-192x192.png" alt="" width="112" height="112" class="h-28 w-28 rounded-full bg-bg" />
+      </span>
+      <div>
+        <span class="eyebrow rise" style="--i:1">About</span>
+        <h1 class="rise mt-4 text-4xl font-bold tracking-tight text-ink text-balance md:text-5xl" style="--i:2">
+          Samy Echarif, <span class="accent">lead full-stack developer</span>
+        </h1>
+        <div class="rise mt-5 flex flex-wrap gap-2" style="--i:3">
+          <a class="chip" href={CV_PDF} target="_blank" rel="noopener">Download CV (PDF)</a>
+          <a class="chip" href="https://github.com/sam-eah" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </div>
+    </div>
+
+    <h2 class="mb-5 mt-16 text-sm font-semibold uppercase tracking-[0.14em] text-muted">Experience</h2>
+    <div class="flex flex-col gap-3">
       <Mission
         position='Devops Engineer'
         company='Green Island'
@@ -25,7 +38,7 @@ const { Content } = myPost;
           'Logging, Monitoring, Alerting, Analysis',
           'Cost optimization',
         ]}
-        stack='AWS · Docker · Terraform · TeamCity · Jenkins · CircleCI Octopus Deploy · Python · Go · Sentry · New Relic · Monorepo'
+        stack='AWS · Docker · Terraform · TeamCity · Jenkins · CircleCI · Octopus Deploy · Python · Go · Sentry · New Relic · Monorepo'
       />
 
       <Mission
@@ -239,6 +252,8 @@ const { Content } = myPost;
       />
     </div>
 
-    <Content />
-  </BlogPost>
+    <div class="post-body prose mt-16 max-w-none dark:prose-invert">
+      <Content />
+    </div>
+  </section>
 </Layout>

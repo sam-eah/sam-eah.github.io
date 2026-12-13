@@ -1,232 +1,162 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+
   interface Heading {
     depth: number;
     slug: string;
     text: string;
   }
 
-  export let headings: Heading[] = [];
+  let { headings = [] }: { headings: Heading[] } = $props();
 
-  let isExpanded = false;
+  let active = $state('');
+  let open = $state(false);
 
-  // Filter out h1 headings (usually the title) and only show h2, h3, h4
-  $: tocHeadings = headings.filter(heading => heading.depth > 1);
+  // Highlight the last heading that has scrolled past the top of the viewport.
+  onMount(() => {
+    const targets = headings
+      .map((h) => document.getElementById(h.slug))
+      .filter((el): el is HTMLElement => el !== null);
 
-  function toggleExpanded() {
-    isExpanded = !isExpanded;
-  }
+    const update = () => {
+      const offset = 120;
+      let current = targets[0]?.id ?? '';
+      for (const el of targets) {
+        if (el.getBoundingClientRect().top - offset <= 0) current = el.id;
+        else break;
+      }
+      active = current;
+    };
 
-  function smoothScrollToSection(event: Event, targetId: string) {
-    event.preventDefault();
-    const targetElement = document.getElementById(targetId);
-    if (targetElement) {
-      const navbarHeight = 96; // 6rem in pixels
-      const targetPosition = targetElement.offsetTop - navbarHeight - 20; // Extra 20px offset
-      
-      window.scrollTo({
-        top: targetPosition,
-        behavior: 'smooth'
-      });
-    }
-  }
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  });
 </script>
 
-{#if tocHeadings.length > 0}
-  <nav class="toc-sidebar bg-[#ffdc9b4d] text-black dark:bg-black dark:text-white w-72 md:w-80 lg:w-96" class:toc-expanded={isExpanded} aria-label="Table of contents">
-    <!-- svelte-ignore a11y-click-events-have-key-events -->
-    <!-- svelte-ignore a11y-no-static-element-interactions -->
-    <div class="toc-header" class:collapsed={!isExpanded} on:click={toggleExpanded}>
-      <h3 class="toc-title">Contents</h3>
-      <button 
-        class="toc-toggle" 
-        aria-label="Toggle table of contents"
-        aria-expanded={isExpanded}
-        on:click|stopPropagation={toggleExpanded}
-      >
-        <svg class="toc-toggle-icon" width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"/>
-        </svg>
-      </button>
-    </div>
-    <div class="toc-content" class:toc-content-expanded={isExpanded}>
-      <ul class="toc-list">
-        {#each tocHeadings as heading}
-          <li class="toc-item toc-depth-{heading.depth}">
-            <a 
-              href="#{heading.slug}"
-              class="toc-link"
-              data-depth={heading.depth}
-              on:click={(e) => smoothScrollToSection(e, heading.slug)}
-            >
-              {heading.text}
-            </a>
-          </li>
-        {/each}
-      </ul>
-    </div>
-  </nav>
-{/if}
+<nav class="toc" aria-label="Table of contents">
+  <button type="button" class="toc-head" aria-expanded={open} onclick={() => (open = !open)}>
+    <span>On this page</span>
+    <svg class="chevron" class:rotated={open} width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path
+        d="M5.293 7.293a1 1 0 0 1 1.414 0L10 10.586l3.293-3.293a1 1 0 1 1 1.414 1.414l-4 4a1 1 0 0 1-1.414 0l-4-4a1 1 0 0 1 0-1.414z"
+      />
+    </svg>
+  </button>
+
+  <ul class:open>
+    {#each headings as heading (heading.slug)}
+      <li>
+        <a
+          href="#{heading.slug}"
+          class:sub={heading.depth > 2}
+          class:active={active === heading.slug}
+          aria-current={active === heading.slug ? 'location' : undefined}
+          onclick={() => (open = false)}
+        >
+          {heading.text}
+        </a>
+      </li>
+    {/each}
+  </ul>
+</nav>
 
 <style>
-  :global(html) {
-    scroll-behavior: smooth;
-  }
-
-  .toc-sidebar {
+  .toc {
     position: sticky;
-    top: 6rem;
-    height: fit-content;
-    max-height: 80vh;
+    top: calc(var(--header-h) + 24px);
+    max-height: calc(100dvh - var(--header-h) - 48px);
     overflow-y: auto;
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 1rem;
-    padding: 1rem;
-    margin: 2rem 0 0 2rem;
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    padding: 0.9rem;
+    border-radius: 16px;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--panel));
   }
 
-  .toc-sidebar::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .toc-sidebar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .toc-sidebar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
-    border-radius: 3px;
-  }
-
-  .toc-header {
-    margin-bottom: 0.75rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  .toc-head {
     display: flex;
-    justify-content: space-between;
+    width: 100%;
     align-items: center;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border-radius: 0.5rem;
-    padding: 0.25rem 0.5rem;
-    margin-bottom: 0.75rem;
+    justify-content: space-between;
+    padding: 0.15rem 0.35rem 0.6rem;
+    font-size: 11px;
+    font-weight: 650;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgb(var(--muted));
   }
 
-  .toc-header.collapsed {
-    border-bottom: none;
-    padding: 0.125rem 0.375rem;
-    margin-bottom: 0.375rem;
+  .chevron {
+    transition: rotate 0.2s;
+  }
+  .chevron.rotated {
+    rotate: 180deg;
   }
 
-  .toc-header:hover {
-    background: rgba(255, 255, 255, 0.05);
+  ul {
+    display: grid;
+    gap: 2px;
+    border-left: 1px solid rgb(var(--border));
   }
 
-  .toc-title {
-    font-size: 1.1rem;
-    margin: 0;
-  }
-
-  .toc-toggle {
-    display: none;
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0.25rem;
-    border-radius: 0.25rem;
-    transition: all 0.2s ease;
-  }
-
-  .toc-toggle:hover {
-    background: rgba(255, 255, 255, 0.1);
-    color: #f6f6f3;
-  }
-
-  .toc-toggle-icon {
-    transition: transform 0.2s ease;
-  }
-
-  .toc-content {
-    transition: max-height 0.3s ease;
-  }
-
-  .toc-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .toc-item {
-    margin-bottom: 0.5rem;
-  }
-
-  .toc-item:last-child {
-    margin-bottom: 0;
-  }
-
-  .toc-link {
+  a {
+    position: relative;
     display: block;
-    padding: 0.5rem 0.75rem;
-    text-decoration: none;
-    border-radius: 0.5rem;
-    transition: all 0.2s ease;
-    font-size: 0.9rem;
+    padding: 0.32rem 0.7rem;
+    font-size: 13.5px;
     line-height: 1.4;
-    scroll-behavior: smooth;
+    color: rgb(var(--muted));
+    transition: color 0.15s;
+  }
+  a.sub {
+    padding-left: 1.4rem;
+    font-size: 13px;
+  }
+  a:hover {
+    color: rgb(var(--ink));
+  }
+  a.active {
+    color: rgb(var(--ink));
+    font-weight: 550;
+  }
+  a.active::before {
+    content: '';
+    position: absolute;
+    left: -1.5px;
+    top: 4px;
+    bottom: 4px;
+    width: 2px;
+    border-radius: 2px;
+    background: var(--grad);
+    box-shadow: 0 0 10px rgb(var(--teal) / 0.7);
   }
 
-  .toc-link:hover {
-    background: rgba(255, 255, 255, 0.1);
-    /* color: #f3f4f6; */
+  @media (min-width: 1024px) {
+    .toc-head {
+      pointer-events: none;
+    }
+    .chevron {
+      display: none;
+    }
   }
 
-  .toc-link[data-depth="2"] {
-  }
-
-  .toc-link[data-depth="3"] {
-    padding-left: 1.5rem;
-  }
-
-  .toc-link[data-depth="4"] {
-    padding-left: 2.25rem;
-    font-size: 0.85rem;
-  }
-
-  .toc-sidebar nav {
-    margin: 0;
-    padding: 0;
-  }
-
-  /* Mobile responsiveness */
-  @media (max-width: 1024px) {
-    .toc-sidebar {
+  @media (max-width: 1023px) {
+    .toc {
       position: static;
-      width: 100%;
-      margin: 2rem 0 0 0;
       max-height: none;
     }
-
-    .toc-toggle {
-      display: block;
-    }
-
-    .toc-content {
-      max-height: 0;
-      overflow: hidden;
-    }
-
-    .toc-content-expanded {
-      overflow: auto;
-    }
-
-    .toc-sidebar.toc-expanded .toc-content {
-      max-height: 500px;
-    }
-
-    .toc-sidebar.toc-expanded .toc-toggle-icon {
-      transform: rotate(180deg);
+    ul:not(.open) {
+      display: none;
     }
   }
-</style> 
+</style>

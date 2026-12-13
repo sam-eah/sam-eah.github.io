@@ -1,63 +1,63 @@
 ---
-import FormattedDate from '../components/FormattedDate.astro';
+import FormattedDate from './FormattedDate.astro';
+import { readingTime, summary, vt, type Post } from '~/lib/posts';
 
 interface Props {
-  id: string;
-  slug: string;
-  body: string;
-  collection: string;
-  data: {
-    title: string;
-    pubDate: Date;
-    description: string;
-    updatedDate?: Date | undefined;
-    heroImage?: string | undefined;
-  };
+  post: Post;
+  /** Stagger index for the rise-in animation. */
+  index?: number;
+  featured?: boolean;
 }
 
-const { slug, data } = Astro.props;
+const { post, index = 0, featured = false } = Astro.props;
+const { title, pubDate, heroImage = '/old_computer.png' } = post.data;
+const accent = ['', 'blue', 'violet'][index % 3];
 ---
 
-<a href={`/blog/${slug}/`} class="group block overflow-hidden rounded-2xl bg-white dark:bg-gray-900 shadow-md hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-  <div class="relative aspect-[2/1] overflow-hidden rounded-t-2xl">
-    <div class="absolute inset-0 w-full h-full transition-transform duration-300 group-hover:scale-105">
-      <img
-        transition:name={`img:${data.title}`}
-        width={720}
-        height={360}
-        src={data.heroImage}
-        alt=''
-        class="w-full h-full object-cover"
-      />
-      <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-    </div>
+<a
+  href={`/blog/${post.id}/`}
+  class:list={['card card-hover rise group flex h-full flex-col overflow-hidden', accent, { 'md:flex-row': featured }]}
+  style={`--i:${Math.min(index, 12)}`}
+>
+  <div class:list={['relative overflow-hidden', featured ? 'aspect-[2/1] md:aspect-auto md:w-[55%]' : 'aspect-[2/1]']}>
+    <img
+      src={heroImage}
+      alt=""
+      width={720}
+      height={360}
+      loading={index < 4 ? 'eager' : 'lazy'}
+      transition:name={vt(post, 'img')}
+      class="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
+    />
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent"></div>
   </div>
-  
-  <div class="p-6">
-    <h4
-      transition:name={`title:${data.title}`}
-      class="text-xl font-bold mb-2 [text-wrap:balance] bg-gradient-to-r from-red-600 to-yellow-600 bg-clip-text text-transparent group-hover:from-yellow-600 group-hover:to-red-600 transition-all duration-300">
-      {data.title}
-    </h4>
-    
-    <p class="text-sm text-gray-500 dark:text-gray-400 mb-4 line-clamp-2">
-      {data.description}
-    </p>
-    
-    <div class="flex items-center justify-between">
-      <p class="text-sm font-medium text-gray-600 dark:text-gray-300">
-        <FormattedDate
-          transition:name={`title:${data.pubDate}`}
-          date={data.pubDate}
-        />
-      </p>
-      <span class="inline-flex items-center text-sm font-medium text-red-600 dark:text-red-400 group-hover:translate-x-1 transition-transform duration-300">
-        Read more 
-        <svg class="w-4 h-4 ml-1" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M13.75 6.75L19.25 12L13.75 17.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M19 12H4.75" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </span>
+
+  <div class:list={['flex flex-1 flex-col gap-3 p-6', { 'md:justify-center md:p-10': featured }]}>
+    <div class="flex items-center gap-3 font-mono text-[12px] text-dim">
+      <FormattedDate date={pubDate} transition:name={vt(post, 'date')} />
+      <span aria-hidden="true">·</span>
+      <span>{readingTime(post)} min read</span>
     </div>
+
+    <h3
+      transition:name={vt(post, 'title')}
+      class:list={[
+        'font-bold tracking-tight text-balance text-ink transition-colors group-hover:text-teal',
+        featured ? 'text-2xl md:text-3xl' : 'text-lg leading-snug',
+      ]}
+    >
+      {title}
+    </h3>
+
+    <p class:list={['text-[15px] leading-relaxed text-muted', featured ? 'line-clamp-4' : 'line-clamp-3']}>
+      {summary(post)}
+    </p>
+
+    <span class="link-arrow mt-auto pt-2">
+      Read article
+      <svg class="h-4 w-4 transition-transform group-hover:translate-x-1" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M13.75 6.75 19.25 12l-5.5 5.25M19 12H4.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg>
+    </span>
   </div>
 </a>

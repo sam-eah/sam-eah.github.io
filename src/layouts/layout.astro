@@ -3,81 +3,28 @@ import BaseHead from '../components/BaseHead.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE_TITLE, SITE_DESCRIPTION } from '../consts';
-// import { ViewTransitions } from 'astro:transitions';
-import '~/assets/styles/tailwind.css';
-import BasicScripts from '~/components/BasicScripts.astro';
 
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: 'website' | 'article';
+}
+
+const { title, description = SITE_DESCRIPTION, image, type } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE_TITLE}` : SITE_TITLE;
 ---
 
 <!doctype html>
-<html lang='en'>
+<html lang="en" class="dark">
   <head>
-    <BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
-    <!-- <ViewTransitions /> -->
-    <BasicScripts />
-    <!-- <script is:inline src="https://unpkg.com/tailwindcss-intersect@2.x.x/dist/observer.min.js"></script> -->
+    <BaseHead title={fullTitle} description={description || SITE_DESCRIPTION} image={image} type={type} />
   </head>
-  <body
-    class='antialiased text-default bg-page tracking-tight dark:bg-black dark:text-gray-300'>
-    <Header title={SITE_TITLE} />
-    <section>
-      <div class="relative min-h-screen spotlight-wrapper">
-        <slot />
-      </div>
-    </section>
+  <body>
+    <Header />
+    <main class="relative">
+      <slot />
+    </main>
     <Footer />
   </body>
 </html>
-
-<script is:inline client:load>
-  const wrapper = document.querySelector('.spotlight-wrapper');
-  let targetMouseX = 0;
-  let targetMouseY = 0;
-  let currentMouseXSmall = 0;
-  let currentMouseYSmall = 0;
-  let currentMouseXLarge = 0;
-  let currentMouseYLarge = 0;
-
-  window.addEventListener('mousemove', (e) => {
-    targetMouseX = e.clientX;
-    targetMouseY = e.clientY;
-  });
-
-  function animateMousePosition() {
-    currentMouseXSmall += (targetMouseX - currentMouseXSmall) * 0.2; // Faster easing for smaller spotlight
-    currentMouseYSmall += (targetMouseY - currentMouseYSmall) * 0.2;
-
-    currentMouseXLarge += (targetMouseX - currentMouseXLarge) * 0.1; // Slower easing for larger spotlight
-    currentMouseYLarge += (targetMouseY - currentMouseYLarge) * 0.1;
-
-    if (wrapper) {
-      wrapper.style.setProperty('--mouse-x-small', `${currentMouseXSmall}px`);
-      wrapper.style.setProperty('--mouse-y-small', `${currentMouseYSmall}px`);
-      wrapper.style.setProperty('--mouse-x-large', `${currentMouseXLarge}px`);
-      wrapper.style.setProperty('--mouse-y-large', `${currentMouseYLarge}px`);
-    }
-
-    requestAnimationFrame(animateMousePosition);
-  }
-
-  animateMousePosition();
-</script>
-
-
-<style>
-/* Spotlight background using CSS variables */
-.spotlight-wrapper::before {
-  content: "";
-  @apply fixed inset-0 pointer-events-none z-0 transition-all duration-300;
-  background: radial-gradient(
-    150px circle at var(--mouse-x-small, 50%) var(--mouse-y-small, 50%),
-    rgba(246, 128, 92, 0.21),
-    transparent 50%
-  ),
-  radial-gradient(
-    300px circle at var(--mouse-x-large, 50%) var(--mouse-y-large, 50%),
-    rgba(241, 127, 99, 0.2),
-    transparent 60%
-  );
-}
-</style>

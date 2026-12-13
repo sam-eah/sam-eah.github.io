@@ -24,7 +24,7 @@ djangorestframework~=3.12
 
 Create a `Dockerfile`
 
-```Dockerfile
+```dockerfile
 FROM debian:buster
 
 ENV PYTHONUNBUFFERED=1
@@ -123,7 +123,7 @@ host    all             all             0.0.0.0/0            md5
 
 Create a file `Dockerfile_DB`
 
-```Dockerfile
+```dockerfile
 FROM postgres:12
 
 ENV POSTGIS_MAJOR 3
@@ -474,7 +474,7 @@ Saved: { Id: 3, Name: My brother's house }
 
 Add to `requirements.txt`
 
-```txt
+```text
 django-cors-headers~=3.5
 djangorestframework-gis~=0.16
 ```

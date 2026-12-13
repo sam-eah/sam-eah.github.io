@@ -76,7 +76,7 @@ const ITEMS_PER_PAGE = 2;
 
 const paramsSchema = z.object({
   q: z.string().optional(),
-  status: z.stringbool()..or(z.literal("").transform(() => undefined)).optional(),
+  status: z.stringbool().or(z.literal("").transform(() => undefined)).optional(),
   "in": z.enum(["author", "category"]).optional(),
   page: z.coerce.number().default(1),
 })

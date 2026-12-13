@@ -2,7 +2,7 @@
 title: 'Technos'
 description: 'Here are some technos I know.'
 pubDate: 'Jul 01 2022'
-heroImage: '/old_computer.png.jpg'
+heroImage: '/old_computer.png'
 ---
 
 ## Technos
@@ -11,11 +11,11 @@ heroImage: '/old_computer.png.jpg'
 |                          |                                                                               |
 | ------------------------ | ----------------------------------------------------------------------------- |
 | LLM Applications         | TanStack AI, LLM APIs, RAG, structured outputs, streaming, tool calling       |
-| Agentic Development      | coding agents, agent workflows, context engineering, validation loopst        |
+| Agentic Development      | coding agents, agent workflows, context engineering, validation loops         |
 | Local AI                 | LM Studio, local LLM inference, code generation & completion                  |
 | AI-assisted Development  | Claude Code, Codex, ChatGPT, GitHub Copilot                                   |
 | Agent Harnesses          | tool orchestration, MCP, context management, automated validation, guardrails |
-| Python Libraries         | LangChain, LangGraph, PyTorch, TenserFlow                                     |
+| Python Libraries         | LangChain, LangGraph, PyTorch, TensorFlow                                     |
 
 ### Frontend
 

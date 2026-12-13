@@ -2,7 +2,7 @@
 title: 'Enhancing component performance in javaScript frontend frameworks'
 description: ''
 pubDate: 'Aug 21 2023'
-editDate: 'Mar 09 2024'
+updatedDate: 'Mar 09 2024'
 heroImage: '/js-frameworks.jpg'
 ---
 
