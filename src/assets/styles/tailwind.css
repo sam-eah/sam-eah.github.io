@@ -55,8 +55,10 @@
   color-scheme: dark;
   --bg: 7 11 20;
   --bg-deep: 4 7 13;
-  --ink: 238 242 247;
-  --text: 213 220 231;
+  /* kept well below pure white: big bold titles glare on a phone in the dark,
+     so they stay close to the body text and let weight and size do the work */
+  --ink: 200 208 221;
+  --text: 194 202 215;
   --muted: 141 154 176;
   --dim: 93 106 128;
   --teal: 94 234 212;
@@ -362,7 +364,7 @@
   display: block;
   padding: 1rem 1.25rem 1.15rem;
   font: 0.86rem/1.65 var(--font-mono);
-  color: #dbe3ee;
+  color: #c9d1dd;
 }
 
 /* Blockquote as a callout */
@@ -560,7 +562,7 @@
   opacity: 1;
 }
 .post-body .code-copy:hover {
-  color: #eef2f7;
+  color: #dae0e9;
   border-color: rgb(94 234 212 / 0.4);
 }
 .post-body .code-copy.done {
