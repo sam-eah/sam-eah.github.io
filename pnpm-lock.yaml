@@ -14,12 +14,9 @@ dependencies:
   '@astrojs/svelte':
     specifier: ^9.1.7
     version: 9.1.7(astro@7.5.1)(svelte@5.61.0)(typescript@5.9.2)
-  '@fontsource-variable/inter':
-    specifier: ^5.3.2
-    version: 5.3.2
-  '@fontsource-variable/jetbrains-mono':
-    specifier: ^5.3.1
-    version: 5.3.1
+  '@fontsource-variable/recursive':
+    specifier: ^6.0.1
+    version: 6.0.1
   '@tailwindcss/typography':
     specifier: ^0.5.20
     version: 0.5.20(tailwindcss@4.3.5)
@@ -650,12 +647,8 @@ packages:
     dev: false
     optional: true
 
-  /@fontsource-variable/inter@5.3.2:
-    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
-    dev: false
-
-  /@fontsource-variable/jetbrains-mono@5.3.1:
-    resolution: {integrity: sha512-vMT6GZLekHGSS+WxmiIcIiA7rStudDPKVMNezDVonS/8cVB12vyF0bhGAHWWBJuTq4c8VYf36/N+eMLhlPsQBg==}
+  /@fontsource-variable/recursive@6.0.1:
+    resolution: {integrity: sha512-wNekN3Rh9BmNRX0xURelu7fGcdSGJp9wY84+8a/xm8abck0TBDYFt7UMGaaparKyg5VWnfNCz/rGFKHxF/h7TA==}
     dev: false
 
   /@img/colour@1.1.0:

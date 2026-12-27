@@ -1,0 +1,104 @@
+---
+/**
+ * A thumbnail of the CV, a few words (slot) and a link. Thumbnail and link open
+ * the CV in a dialog, in the browser's own PDF viewer.
+ * Touch devices can't embed PDFs reliably: there, as without JS, it stays a
+ * plain link and the system viewer takes over.
+ */
+interface Props {
+  href: string;
+}
+
+const { href } = Astro.props;
+---
+
+<!-- cv-thumb.webp is a picture of the PDF's first page: redo it when the CV changes -->
+<div class="cv-intro">
+  <a href={href} target="_blank" rel="noopener" data-cv-open tabindex="-1" aria-hidden="true">
+    <img src="/cv-thumb.webp" alt="" width="64" height="91" />
+  </a>
+  <div>
+    <p><slot /></p>
+    <a class="link" href={href} target="_blank" rel="noopener" data-cv-open>View CV</a>
+  </div>
+</div>
+
+<dialog class="modal cv" aria-label="CV" data-cv>
+  <div class="modal-head">
+    <h2 class="flex-1 font-mono text-[13px] font-medium">CV</h2>
+    <button type="button" class="icon-btn" data-close aria-label="Close">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+  </div>
+  <iframe title="CV (PDF)" data-cv-frame></iframe>
+</dialog>
+
+<style>
+  .cv-intro {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .cv-intro > a {
+    flex-shrink: 0;
+  }
+  .cv-intro p {
+    max-width: 26rem;
+    margin-bottom: 0.4rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  img {
+    border: 1px solid rgb(var(--border-strong));
+    transition: border-color 0.15s;
+  }
+  a:hover > img {
+    border-color: rgb(var(--accent));
+  }
+  .cv {
+    width: min(64rem, calc(100vw - 2rem));
+    height: 94dvh;
+    max-height: none;
+  }
+  /* a thin bar: the PDF viewer below already has its own toolbar */
+  .modal-head {
+    padding: 0 0 0 0.9rem;
+  }
+  .icon-btn {
+    width: 2.5rem;
+    height: 2rem;
+  }
+  iframe {
+    flex: 1;
+    width: 100%;
+    border: 0;
+  }
+</style>
+
+<script>
+  import { onPageLoad } from '~/lib/page-load';
+
+  onPageLoad(() => {
+    const links = document.querySelectorAll<HTMLAnchorElement>('[data-cv-open]');
+    const dialog = document.querySelector<HTMLDialogElement>('[data-cv]');
+    const frame = dialog?.querySelector<HTMLIFrameElement>('[data-cv-frame]');
+    if (!dialog || !frame) return;
+
+    for (const link of links) {
+      link.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (!navigator.pdfViewerEnabled || matchMedia('(pointer: coarse)').matches) return;
+        event.preventDefault();
+        dialog.showModal();
+        // loaded on first opening only, without the side panel, fitted to the width
+        if (!frame.src) frame.src = `${link.href}#navpanes=0&view=FitH`;
+      });
+    }
+    dialog.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      if (target === dialog || target.closest('[data-close]')) dialog.close();
+    });
+  });
+</script>

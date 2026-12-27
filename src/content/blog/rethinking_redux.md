@@ -8,15 +8,15 @@ heroImage: '/covers/rethinking_redux.svg'
 
 Redux has long been a popular choice for state management in React applications, providing a predictable and centralized way to manage application state. However, as the JavaScript ecosystem evolves, developers are exploring alternatives that offer a simpler and more flexible approach. In this article, we'll discuss some reasons why using Redux might not always be the best fit for every project and explore alternative solutions like Zustand, Jotai, and NanoStores. We have already discussed about those in a previous article, but a refresher can't do any harm!
 
-### Boilerplate overhead:
+### Boilerplate overhead
 
 One of the common criticisms of Redux is the amount of boilerplate code it introduces. Actions, reducers, and middleware can make simple features seem overly complex, leading to increased development time and potential for errors. Smaller projects or prototypes might not benefit from the strict structure that Redux enforces.
 
-### Learning curve:
+### Learning curve
 
 Redux has a learning curve, especially for beginners. Understanding concepts like actions, reducers, and the Redux store can be challenging for those new to front-end development. Alternatives with simpler APIs can be more approachable, allowing developers to get up and running quickly without a steep learning curve.
 
-### Alternatives:
+### Alternatives
 
 1. Zustand:
 
@@ -40,7 +40,7 @@ Key Advantages:
 - **Automatic Caching:** The library includes built-in caching mechanisms, reducing the need for manual cache management and optimizing application performance.
 - **Query Invalidation and Refetching:** React-Query handles scenarios like automatic query invalidation and refetching when data changes, ensuring a consistent and up-to-date user experience.
 
-### Conclusion:
+### Conclusion
 
 While Redux has been a reliable choice for state management in React applications, it's essential to consider the specific needs and scale of your project.
 For smaller applications or projects where simplicity and quick development are crucial, alternatives like Zustand, Jotai, and NanoStores offer compelling options.

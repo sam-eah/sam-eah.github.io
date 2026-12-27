@@ -1,11 +1,9 @@
 ---
-import fs from 'node:fs';
-import path from 'node:path';
 import type { MarkdownHeading } from 'astro';
 import BackToTop from './BackToTop.astro';
 import FormattedDate from './FormattedDate.astro';
 import TableOfContents from './TableOfContents.svelte';
-import { isArchived, readingTime, summary, tagLabel, tagUrl, vt, type Post } from '~/lib/posts';
+import { inlineCover, isArchived, readingTime, summary, tagLabel, tagUrl, topicOf, vt, type Post } from '~/lib/posts';
 
 interface Props {
   post: Post;
@@ -18,20 +16,16 @@ const { post, headings, newer, older } = Astro.props;
 const { title, pubDate, updatedDate, heroImage = '/old_computer.png' } = post.data;
 const tocHeadings = headings.filter((h) => h.depth >= 2 && h.depth <= 3);
 
-// Covers drawn as SVG are inlined on the article page so their own CSS can react
-// to hover (cards keep the lighter <img> version).
-const inlineCover =
-  heroImage.startsWith('/covers/') && heroImage.endsWith('.svg')
-    ? fs.readFileSync(path.join(process.cwd(), 'public', heroImage), 'utf-8')
-    : null;
+const cover = inlineCover(post);
+const topic = topicOf(post);
 const archived = isArchived(post);
 ---
 
 <article class="mx-auto max-w-6xl px-5 pt-10 sm:px-8 md:pt-14">
-  <a href="/blog/" class="link-arrow rise text-muted hover:text-teal">← All articles</a>
+  <a href="/blog/" class="link text-sm">All articles</a>
 
-  <header class="mx-auto mt-8 max-w-3xl text-center">
-    <div class="rise flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[13px] text-dim" style="--i:1">
+  <header class="mt-8 max-w-4xl">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[13px] text-muted">
       <FormattedDate date={pubDate} transition:name={vt(post, 'date')} />
       <span aria-hidden="true">·</span>
       <span>{readingTime(post)} min read</span>
@@ -48,23 +42,23 @@ const archived = isArchived(post);
     </div>
     <h1
       transition:name={vt(post, 'title')}
-      class="mt-5 text-3xl font-bold leading-[1.12] tracking-tight text-ink text-balance sm:text-4xl md:text-5xl"
+      class="mt-5 text-3xl font-extrabold leading-[1.12] tracking-tight text-ink text-balance sm:text-4xl md:text-5xl"
     >
       {title}
     </h1>
-    {post.data.description && <p class="rise mt-5 text-lg leading-relaxed text-muted" style="--i:2">{summary(post)}</p>}
+    {post.data.description && <p class="mt-5 max-w-3xl text-lg leading-relaxed text-muted">{summary(post)}</p>}
     {
       post.data.tags.length > 0 && (
-        <div class="rise mt-6 flex flex-wrap justify-center gap-2" style="--i:3">
+        <div class="mt-6 flex flex-wrap gap-2">
           {post.data.tags.map((tag) => (
             <a class="tag" href={tagUrl(tag)}>
-              #{tagLabel(tag)}
+              {tagLabel(tag)}
             </a>
           ))}
         </div>
       )
     }
-    <div class="rise mt-6 flex justify-center" style="--i:4">
+    <div class="mt-6 flex">
       <button type="button" class="share-btn" data-share data-title={title} data-text={summary(post)}>
         <svg class="icon-share" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v13" />
@@ -77,10 +71,10 @@ const archived = isArchived(post);
     </div>
   </header>
 
-  <figure class="hero mx-auto mt-10 max-w-4xl">
+  <figure class:list={["hero mt-10", `topic-${topic}`, { mat: !cover }]}>
     {
-      inlineCover ? (
-        <div class="cover" transition:name={vt(post, 'img')} set:html={inlineCover} />
+      cover ? (
+        <div class="cover" transition:name={vt(post, 'img')} set:html={cover} />
       ) : (
         <img src={heroImage} alt="" width={1020} height={510} transition:name={vt(post, 'img')} />
       )
@@ -91,13 +85,13 @@ const archived = isArchived(post);
     <div class="min-w-0">
       {
         archived && (
-          <aside class="archive-note mx-auto mb-8 max-w-[72ch]">
+          <aside class="archive-note mb-8 max-w-[72ch]">
             <strong>Written in {pubDate.getFullYear()}.</strong> Tools have moved on since; the ideas may still hold, but
             check versions and APIs before copying code.
           </aside>
         )
       }
-      <div class="post-body prose mx-auto max-w-[72ch] dark:prose-invert">
+      <div class="post-body prose max-w-[72ch]">
         <slot />
       </div>
     </div>
@@ -113,19 +107,19 @@ const archived = isArchived(post);
 
   {
     (newer || older) && (
-      <nav class="mx-auto mt-20 grid max-w-4xl gap-4 sm:grid-cols-2" aria-label="More articles">
+      <nav class="mt-20 grid gap-4 sm:grid-cols-2" aria-label="More articles">
         {older ? (
-          <a href={`/blog/${older.id}/`} class="card card-hover group p-5">
-            <span class="font-mono text-[12px] text-dim">← Previous</span>
-            <span class="mt-1 block font-semibold text-ink group-hover:text-teal">{older.data.title}</span>
+          <a href={`/blog/${older.id}/`} class="next-post group p-5">
+            <span class="font-mono text-[12px] text-muted">Previous</span>
+            <span class="mt-1 block font-semibold text-ink group-hover:text-accent">{older.data.title}</span>
           </a>
         ) : (
           <span />
         )}
         {newer && (
-          <a href={`/blog/${newer.id}/`} class="card card-hover violet group p-5 text-right">
-            <span class="font-mono text-[12px] text-dim">Next →</span>
-            <span class="mt-1 block font-semibold text-ink group-hover:text-teal">{newer.data.title}</span>
+          <a href={`/blog/${newer.id}/`} class="next-post group p-5 text-right">
+            <span class="font-mono text-[12px] text-muted">Next</span>
+            <span class="mt-1 block font-semibold text-ink group-hover:text-accent">{newer.data.title}</span>
           </a>
         )}
       </nav>
@@ -141,9 +135,7 @@ const archived = isArchived(post);
     align-items: center;
     gap: 0.5rem;
     padding: 0.45rem 1rem;
-    border-radius: 999px;
     border: 1px solid rgb(var(--border));
-    background: rgb(var(--panel));
     color: rgb(var(--muted));
     font-size: 13.5px;
     font-weight: 550;
@@ -154,7 +146,7 @@ const archived = isArchived(post);
   }
   .share-btn:hover {
     color: rgb(var(--ink));
-    border-color: rgb(var(--teal) / 0.45);
+    border-color: rgb(var(--border-strong));
   }
   .share-btn .icon-done,
   .share-btn.done .icon-share {
@@ -162,59 +154,34 @@ const archived = isArchived(post);
   }
   .share-btn.done .icon-done {
     display: block;
-    color: rgb(var(--teal));
+    color: rgb(var(--accent));
   }
+  .next-post {
+    border: 1px solid rgb(var(--border));
+    transition: border-color 0.15s;
+  }
+  .next-post:hover {
+    border-color: rgb(var(--border-strong));
+  }
+  /* Drawn covers sit on a plain panel, screenshots on a mat of their topic's color */
   .hero {
-    position: relative;
-    overflow: hidden;
-    border-radius: 20px;
-    background: #0a1020;
-    box-shadow: 0 40px 90px -50px rgb(var(--violet) / 0.55);
+    background: rgb(var(--panel));
+  }
+  .hero.mat {
+    padding: clamp(1rem, 5vw, 3rem);
+    background: rgb(var(--topic));
   }
   .hero img {
     display: block;
     width: 100%;
-    aspect-ratio: 2 / 1;
-    object-fit: cover;
-  }
-  .cover :global(svg) {
-    display: block;
-    width: 100%;
     height: auto;
-  }
-  /* In dark mode, inline covers float on the page: no backdrop, no frame (cards
-     keep the full image). Their light-on-dark drawing needs its own dark
-     backdrop in light mode, so there they keep it, like the cards. */
-  :global(.dark) .hero:has(.cover) {
-    overflow: visible;
-    background: none;
-    box-shadow: none;
-  }
-  :global(.dark) .hero:has(.cover)::after {
-    content: none;
-  }
-  :global(.dark) .cover :global(.bg) {
-    display: none;
-  }
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    border-radius: inherit;
-    background: linear-gradient(180deg, transparent 60%, rgb(0 0 0 / 0.25));
   }
   .archive-note {
     padding: 0.85rem 1.1rem;
-    border-radius: 14px;
     font-size: 0.92rem;
     line-height: 1.6;
-    color: rgb(var(--text));
-    border: 1px solid rgb(var(--amber) / 0.3);
-    background: rgb(var(--amber) / 0.08);
-  }
-  .archive-note strong {
-    color: rgb(var(--amber));
+    color: rgb(var(--on-pastel));
+    background: rgb(var(--butter));
   }
 </style>
 
@@ -222,7 +189,7 @@ const archived = isArchived(post);
   import { onPageLoad } from '~/lib/page-load';
 
   const COPY_ICON =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
   const DONE_ICON =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 
@@ -299,7 +266,7 @@ const archived = isArchived(post);
     }
   }
 
-  // A "#" link after each section title: it copies the link to that section and
+  // A "¶" link after each section title: it copies the link to that section and
   // scrolls to it.
   function setupAnchors() {
     for (const heading of document.querySelectorAll<HTMLElement>('.post-body :is(h2, h3, h4)[id]')) {
@@ -309,7 +276,7 @@ const archived = isArchived(post);
       link.className = 'heading-anchor';
       link.href = '#' + heading.id;
       link.setAttribute('aria-label', label);
-      link.textContent = '#';
+      link.textContent = '¶';
       link.addEventListener('click', async (event) => {
         event.preventDefault();
         const url = location.href.split('#')[0] + '#' + heading.id;
@@ -327,7 +294,7 @@ const archived = isArchived(post);
         }
         flash(link, 'Link copied', () => link.setAttribute('aria-label', label));
       });
-      // a non-breaking space keeps the # on the same line as the last word
+      // a non-breaking space keeps the ¶ on the same line as the last word
       heading.append('\u00a0', link);
     }
   }

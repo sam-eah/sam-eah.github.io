@@ -1,7 +1,10 @@
 ---
 /**
  * Where I've worked: a world map rendered to static SVG at build time
- * (world-atlas + d3-geo, no client JS), with the journey between cities.
+ * (world-atlas + d3-geo), with the journey between cities. A small script zooms
+ * by changing the viewBox: buttons, double click, pinch or ctrl + wheel. A plain
+ * wheel (or two fingers on a trackpad) moves the map when it is zoomed, and
+ * scrolls the page otherwise.
  *
  * On the About page it is sticky: once the Experience section scrolls over it,
  * it stays behind as a dimmed backdrop (.is-behind, toggled by cv.astro), and
@@ -48,18 +51,18 @@ const legs = journey.slice(1).map((id, i) => {
   return `M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}`;
 });
 
-const pct = (v: number, total: number) => `${((v / total) * 100).toFixed(3)}%`;
+const pct = (v: number, total: number) => ((v / total) * 100).toFixed(3);
 
 // A mission hovered or opened anywhere on the page lights up its city.
 const rules = (Object.keys(places) as PlaceId[])
   .map(
     (id) =>
-      `body:has(.mission[data-location="${id}"]:is(:hover, :has(> details[open]))) .xp-place-${id} { --on: 1; }`,
+      `body:has(.mission[data-location="${id}"]:is(:hover, :has(> dialog[open]))) .xp-place-${id} { --on: 1; }`,
   )
   .join('\n');
 ---
 
-<figure class="xp" style={`aspect-ratio: ${W} / ${H}; --map-ratio: ${(H / W).toFixed(4)}`}>
+<figure class="xp" data-map tabindex="-1" aria-label="Map of the cities I worked in" style={`aspect-ratio: ${W} / ${H}; --map-ratio: ${(H / W).toFixed(4)}`}>
   <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
     {land.map((d) => <path d={d} class="land" />)}
     {legs.map((d) => <path d={d} class="leg" />)}
@@ -68,22 +71,177 @@ const rules = (Object.keys(places) as PlaceId[])
     (Object.keys(places) as PlaceId[]).map((id) => {
       const [x, y] = xy(id);
       return (
-        <div class:list={['place', places[id].side, `xp-place-${id}`]} style={`left:${pct(x, W)};top:${pct(y, H)}`}>
+        <div class:list={['place', places[id].side, `xp-place-${id}`]} style={`--x:${pct(x, W)};--y:${pct(y, H)}`}>
           <span class="dot" />
           <span class="label">{places[id].name}</span>
         </div>
       );
     })
   }
+  <div class="controls">
+    <button type="button" data-zoom="in" aria-label="Zoom in">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>
+    </button>
+    <button type="button" data-zoom="out" aria-label="Zoom out" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg>
+    </button>
+  </div>
 </figure>
+
+<script>
+  import { onPageLoad } from '~/lib/page-load';
+
+  const MAX = 12;
+  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+  onPageLoad(() => {
+    const map = document.querySelector<HTMLElement>('[data-map]');
+    const svg = map?.querySelector('svg');
+    if (!map || !svg) return;
+    const { width: W, height: H } = svg.viewBox.baseVal;
+    const zoomIn = map.querySelector<HTMLButtonElement>('[data-zoom="in"]')!;
+    const zoomOut = map.querySelector<HTMLButtonElement>('[data-zoom="out"]')!;
+
+    // zoom level, and top left corner of what is visible (0 to 1)
+    let view = { k: 1, x: 0, y: 0 };
+    let frame = 0;
+
+    function show(k: number, x: number, y: number) {
+      k = clamp(k, 1, MAX);
+      view = { k, x: clamp(x, 0, 1 - 1 / k), y: clamp(y, 0, 1 - 1 / k) };
+      svg!.setAttribute('viewBox', `${view.x * W} ${view.y * H} ${W / k} ${H / k}`);
+      map!.style.setProperty('--k', String(k));
+      map!.style.setProperty('--vx', String(view.x * 100));
+      map!.style.setProperty('--vy', String(view.y * 100));
+      map!.classList.toggle('zoomed', k > 1);
+      map!.tabIndex = k > 1 ? 0 : -1;
+      zoomIn.disabled = k >= MAX;
+      zoomOut.disabled = k <= 1;
+    }
+    /** Zoom, keeping the point of the map under (px, py) where it is. */
+    function zoomAt(k: number, px: number, py: number) {
+      k = clamp(k, 1, MAX);
+      show(k, view.x + px / view.k - px / k, view.y + py / view.k - py / k);
+    }
+    function animate(step: (progress: number) => void) {
+      cancelAnimationFrame(frame);
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return step(1);
+      const start = performance.now();
+      const tick = (now: number) => {
+        const p = clamp((now - start) / 250, 0, 1);
+        step(1 - (1 - p) ** 3);
+        if (p < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+    }
+    function zoomTo(k: number, px = 0.5, py = 0.5) {
+      const from = view.k;
+      const to = clamp(k, 1, MAX);
+      animate((p) => zoomAt(from * (to / from) ** p, px, py));
+    }
+    const position = (e: { clientX: number; clientY: number }) => {
+      const rect = map.getBoundingClientRect();
+      return [(e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height] as const;
+    };
+
+    zoomIn.addEventListener('click', () => {
+      if (view.k > 1) return zoomTo(view.k * 2);
+      // first step: frame the cities rather than the middle of the world
+      const places = [...map.querySelectorAll<HTMLElement>('.place')];
+      const middle = (name: string) => {
+        const all = places.map((place) => parseFloat(place.style.getPropertyValue(name)) / 100);
+        return (Math.min(...all) + Math.max(...all)) / 2;
+      };
+      const [x, y] = [middle('--x'), middle('--y')];
+      animate((p) => {
+        const k = 1.6 ** p;
+        show(k, x * p + 0.5 * (1 - p) - 0.5 / k, y * p + 0.5 * (1 - p) - 0.5 / k);
+      });
+    });
+    zoomOut.addEventListener('click', () => zoomTo(view.k < 2.1 ? 1 : view.k / 2));
+    map.addEventListener('dblclick', (e) => {
+      if (!(e.target as Element).closest('.controls')) zoomTo(view.k * 2, ...position(e));
+    });
+    map.addEventListener(
+      'wheel',
+      (e) => {
+        if (!e.ctrlKey && !e.metaKey) {
+          // two fingers on a trackpad: move the zoomed map, then the page once at its edge
+          if (view.k === 1) return;
+          cancelAnimationFrame(frame);
+          const { width, height } = map.getBoundingClientRect();
+          const unit = e.deltaMode === WheelEvent.DOM_DELTA_LINE ? 16 : 1;
+          const { x, y } = view;
+          show(view.k, x + (e.deltaX * unit) / width / view.k, y + (e.deltaY * unit) / height / view.k);
+          const moved = Math.abs(view.x - x) + Math.abs(view.y - y) > 1e-6;
+          // a sideways swipe at the edge must not go back in the history either
+          if (moved || Math.abs(e.deltaX) > Math.abs(e.deltaY)) e.preventDefault();
+          return;
+        }
+        e.preventDefault();
+        cancelAnimationFrame(frame);
+        // a mouse wheel sends big steps, a trackpad pinch small ones
+        zoomAt(view.k * Math.exp(-clamp(e.deltaY, -40, 40) * 0.01), ...position(e));
+      },
+      { passive: false },
+    );
+    map.addEventListener('keydown', (e) => {
+      const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!move || view.k === 1) return;
+      e.preventDefault();
+      show(view.k, view.x + (move[0] * 0.15) / view.k, view.y + (move[1] * 0.15) / view.k);
+    });
+
+    // drag with one pointer, pinch with two
+    const pointers = new Map<number, readonly [number, number]>();
+    const gesture = () => {
+      const [a, b = a] = [...pointers.values()];
+      const { width, height } = map.getBoundingClientRect();
+      return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, d: Math.hypot((a[0] - b[0]) * width, (a[1] - b[1]) * height) };
+    };
+    map.addEventListener('pointerdown', (e) => {
+      if (e.button || (e.target as Element).closest('.controls')) return;
+      cancelAnimationFrame(frame);
+      pointers.set(e.pointerId, position(e));
+      if (view.k > 1 || pointers.size === 2) for (const id of pointers.keys()) map.setPointerCapture(id);
+    });
+    map.addEventListener('pointermove', (e) => {
+      if (!pointers.has(e.pointerId)) return;
+      const before = gesture();
+      pointers.set(e.pointerId, position(e));
+      const after = gesture();
+      if (view.k > 1) show(view.k, view.x - (after.x - before.x) / view.k, view.y - (after.y - before.y) / view.k);
+      if (pointers.size === 2 && before.d) zoomAt(view.k * (after.d / before.d), after.x, after.y);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const)
+      map.addEventListener(type, (e) => pointers.delete(e.pointerId));
+    // two fingers pinch the map, not the page
+    map.addEventListener('touchmove', (e) => e.touches.length > 1 && e.cancelable && e.preventDefault(), {
+      passive: false,
+    });
+
+    // back to the whole world once half covered (--fade, see cv.astro) by the Experience section
+    let covered = false;
+    new MutationObserver(() => {
+      const now = parseFloat(map.style.getPropertyValue('--fade')) > 0.6;
+      if (now && !covered && view.k > 1) zoomTo(1);
+      covered = now;
+    }).observe(map, { attributeFilter: ['style'] });
+  });
+</script>
 
 <style is:inline set:html={rules}></style>
 
 <style>
   .xp {
+    --k: 1;
+    --vx: 0;
+    --vy: 0;
     position: relative;
     width: 100%;
     margin: 0;
+    user-select: none;
+    touch-action: pan-x pan-y;
     /* --fade (0 → 1, set on scroll by cv.astro) dims it down to --floor as the
        Experience section slides over it */
     --floor: 0.45;
@@ -111,7 +269,58 @@ const rules = (Object.keys(places) as PlaceId[])
     }
   }
 
-  svg {
+  .xp:global(.zoomed) {
+    overflow: hidden;
+    outline: 1px solid rgb(var(--border));
+    cursor: grab;
+    touch-action: none;
+  }
+  .xp:global(.zoomed):active {
+    cursor: grabbing;
+  }
+  .xp:focus-visible {
+    outline: 2px solid rgb(var(--accent));
+  }
+
+  .controls {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 3;
+    display: grid;
+    background: rgb(var(--bg));
+    border: 1px solid rgb(var(--border-strong));
+    transition: opacity 0.2s;
+  }
+  .controls button {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    color: rgb(var(--ink));
+  }
+  .controls button + button {
+    border-top: 1px solid rgb(var(--border));
+  }
+  .controls button:hover:enabled {
+    color: rgb(var(--accent));
+  }
+  .controls button:disabled {
+    color: rgb(var(--ink) / 0.3);
+  }
+  .controls svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+  .xp:global(.is-behind) .controls {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .xp > svg {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -119,28 +328,30 @@ const rules = (Object.keys(places) as PlaceId[])
     overflow: visible;
   }
   .land {
-    fill: rgb(var(--ink) / 0.1);
+    fill: rgb(var(--pistachio-tint) / 0.6);
     stroke: rgb(var(--bg));
-    stroke-width: 0.6;
+    stroke-width: calc(0.6px / var(--k));
   }
   .leg {
     fill: none;
-    stroke: rgb(var(--teal));
-    stroke-width: 1.4px;
-    stroke-dasharray: 3 6;
+    stroke: rgb(var(--accent));
+    stroke-width: calc(1.4px / var(--k));
+    stroke-dasharray: calc(3px / var(--k)) calc(6px / var(--k));
     stroke-linecap: round;
     opacity: 0.6;
     animation: xp-flow 2.4s linear infinite;
   }
   @keyframes xp-flow {
     to {
-      stroke-dashoffset: -18;
+      stroke-dashoffset: calc(-18px / var(--k));
     }
   }
 
   .place {
     --on: 0;
     position: absolute;
+    left: calc((var(--x) - var(--vx)) * var(--k) * 1%);
+    top: calc((var(--y) - var(--vy)) * var(--k) * 1%);
     width: 0;
     height: 0;
   }
@@ -150,27 +361,23 @@ const rules = (Object.keys(places) as PlaceId[])
     top: -6px;
     width: 12px;
     height: 12px;
-    border-radius: 999px;
-    background: rgb(var(--teal));
+    background: rgb(var(--accent));
     border: 2px solid rgb(var(--bg));
-    box-shadow: 0 0 0 calc(4px + var(--on) * 8px) rgb(var(--teal) / calc(0.2 + var(--on) * 0.15));
-    transition: box-shadow 0.25s;
+    scale: calc(1 + var(--on) * 0.6);
+    transition: scale 0.2s;
   }
   .label {
     position: absolute;
     top: -12px;
     padding: 2px 8px;
-    border-radius: 999px;
     white-space: nowrap;
-    font-size: 12px;
-    font-weight: 600;
+    font: 500 12px/1.5 var(--font-mono);
+    font-variation-settings: 'MONO' 1;
     color: rgb(var(--ink));
-    border: 1px solid rgb(var(--teal) / calc(0.15 + var(--on) * 0.5));
-    background: rgb(var(--bg) / 0.85);
-    box-shadow: 0 0 calc(var(--on) * 18px) -4px rgb(var(--teal) / 0.7);
+    border: 1px solid rgb(var(--ink) / calc(0.2 + var(--on) * 0.6));
+    background: rgb(var(--bg));
     transition:
       border-color 0.25s,
-      box-shadow 0.25s,
       opacity 0.25s;
   }
   .right .label {

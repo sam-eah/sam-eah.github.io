@@ -55,34 +55,44 @@
 </script>
 
 <div class="mission" style={span ? `--months: ${span.months}` : undefined} data-from={span?.from} data-to={span?.to} data-location={location.toLowerCase() || undefined}>
-<details class="box">
-  <summary>
+<button type="button" class="head" aria-haspopup="dialog">
     {#if span}
       <span class="mission-span"><span class="end">{span.end}</span><span class="start">{span.start}</span></span>
     {/if}
     <span class="min-w-0 flex-1">
       <span class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span class="text-[17px] font-semibold text-ink">{position}</span>
+        <span class="title text-[17px] font-bold">{position}</span>
       </span>
       {#if company || location}
         <span class="mt-0.5 block text-sm text-muted">
-          {#if company}<span class="font-medium text-teal">{company}</span>{/if}
+          {#if company}<span class="font-medium text-accent">{company}</span>{/if}
           {#if company && location}<span aria-hidden="true"> · </span>{/if}
           {location}
-          {#if span}<span class="sub-dates font-mono text-[12px] text-dim"> · {span.start} – {span.end}</span>{/if}
+          {#if span}<span class="sub-dates font-mono text-[12px] text-muted"> · {span.start} – {span.end}</span>{/if}
         </span>
       {/if}
     </span>
-    <!-- "See more" toggle: a plus that turns into a minus when expanded -->
-    <span class="more" title="See more" aria-hidden="true">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round">
-        <path d="M5 12h14" />
-        <path class="vertical" d="M12 5v14" />
-      </svg>
-    </span>
-  </summary>
+</button>
 
-  <div class="body">
+<!-- Opened by the script of cv.astro -->
+<dialog class="modal" aria-label="{position}{company ? `, ${company}` : ''}">
+  <div class="modal-head">
+    <div class="min-w-0 flex-1">
+      <h3 class="text-xl font-bold leading-tight text-ink">{position}</h3>
+      <p class="mt-1 text-sm text-muted">
+        {#if company}<span class="font-medium text-accent">{company}</span>{/if}
+        {#if company && location}<span aria-hidden="true"> · </span>{/if}
+        {location}
+        {#if span}<span class="font-mono text-[12.5px]"> · {span.start} – {span.end}</span>{/if}
+      </p>
+    </div>
+    <button type="button" class="icon-btn self-start" data-close aria-label="Close">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+    </button>
+  </div>
+  <div class="modal-body">
     <div class="inner">
       {#if description}<p class="leading-relaxed">{description}</p>{/if}
 
@@ -94,8 +104,8 @@
 
       {#if techs.length || teamSize}
         <div class="flex flex-wrap gap-1.5">
-          {#if teamSize}<span class="chip text-[12px]!"><b>Team</b>{teamSize}</span>{/if}
-          {#each techs as tech}<span class="chip py-0.5! text-[12px]!">{tech}</span>{/each}
+          {#if teamSize}<span class="tag"><b>Team</b>{teamSize}</span>{/if}
+          {#each techs as tech}<span class="tag">{tech}</span>{/each}
         </div>
       {/if}
 
@@ -110,8 +120,8 @@
           {/if}
           {#if project.stack || project.teamSize}
             <div class="flex flex-wrap gap-1.5">
-              {#if project.teamSize}<span class="chip text-[12px]!"><b>Team</b>{project.teamSize}</span>{/if}
-              {#each split(project.stack) as tech}<span class="chip py-0.5! text-[12px]!">{tech}</span>{/each}
+              {#if project.teamSize}<span class="tag"><b>Team</b>{project.teamSize}</span>{/if}
+              {#each split(project.stack) as tech}<span class="tag">{tech}</span>{/each}
             </div>
           {/if}
         </section>
@@ -119,86 +129,48 @@
 
     </div>
   </div>
-</details>
+</dialog>
 
-<!-- Sub-missions stay visible whether or not the parent is expanded. -->
+<!-- Sub-missions have their own dialog. -->
 {#if children}
   <div class="nested">{@render children()}</div>
 {/if}
 </div>
 
 <style>
-  summary {
+  .head {
     display: flex;
+    width: 100%;
     gap: 0.85rem;
     align-items: flex-start;
     padding: 0.55rem 0;
-    cursor: pointer;
-    list-style: none;
-  }
-  summary::-webkit-details-marker {
-    display: none;
+    text-align: left;
   }
   /* Only displayed by the career timeline, for top-level missions. */
   .mission-span {
     display: none;
   }
 
-  .more {
-    display: grid;
-    flex-shrink: 0;
-    place-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    margin-top: 0.05rem;
-    border-radius: 999px;
-    color: rgb(var(--teal));
-    background: rgb(var(--teal) / 0.1);
-    transition:
-      background 0.2s,
-      rotate 0.3s;
+  /* like .link: the underline says it opens */
+  .title {
+    color: rgb(var(--ink));
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--border-strong));
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 0.15s, text-decoration-color 0.15s;
   }
-  summary:hover .more,
-  summary:focus-visible .more {
-    background: rgb(var(--teal) / 0.2);
-  }
-  .vertical {
-    transform-origin: center;
-    transition: scale 0.25s;
-  }
-  .box[open] .more {
-    rotate: 180deg;
-  }
-  .box[open] .vertical {
-    scale: 1 0;
-  }
-
-  /* Smooth open/close where supported */
-  .box::details-content {
-    block-size: 0;
-    overflow: clip;
-    transition:
-      block-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
-      content-visibility 0.35s allow-discrete;
-  }
-  .box[open]::details-content {
-    block-size: auto;
-  }
-  :global(:root) {
-    interpolate-size: allow-keywords;
+  .head:hover .title,
+  .head:focus-visible .title {
+    color: rgb(var(--accent));
+    text-decoration-color: currentColor;
   }
 
   .inner {
     display: grid;
     gap: 1rem;
-    padding: 0.35rem 2.45rem 1rem 0;
     color: rgb(var(--text));
     font-size: 15px;
-  }
-  @media (max-width: 640px) {
-    .inner {
-      padding-right: 0;
-    }
   }
 
   .tasks {
@@ -217,15 +189,14 @@
     top: 0.6em;
     width: 6px;
     height: 6px;
-    border-radius: 50%;
-    background: var(--grad);
+    background: rgb(var(--accent));
   }
 
   .project {
     display: grid;
     gap: 0.6rem;
     padding-top: 1rem;
-    border-top: 1px dashed rgb(var(--border-strong));
+    border-top: 1px solid rgb(var(--border-strong));
   }
 
   .nested {
@@ -233,7 +204,7 @@
     gap: 0.5rem;
     margin: 0.5rem 0 0 1.75rem;
     padding-left: 1rem;
-    border-left: 1px dashed rgb(var(--border-strong));
+    border-left: 1px solid rgb(var(--border-strong));
   }
   @media (max-width: 640px) {
     .nested {

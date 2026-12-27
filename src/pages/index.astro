@@ -1,84 +1,48 @@
 ---
 import Layout from '../layouts/layout.astro';
-import BlogCard from '../components/BlogCard.astro';
-import { getPosts, tagCounts, tagLabel, tagUrl } from '~/lib/posts';
+import BlogRow from '../components/BlogRow.astro';
+import LatestPost from '../components/LatestPost.astro';
+import TagBar from '../components/TagBar.astro';
+import { getPosts } from '~/lib/posts';
 
 const posts = await getPosts();
 const [latest, ...rest] = posts;
-
-// Most used tags, each linking to the filtered blog list.
-const topics = tagCounts(posts).slice(0, 8);
 ---
 
 <Layout>
-  <section class="relative overflow-hidden">
-    <div class="orb left-[8%] top-10 h-56 w-56 bg-violet/25" aria-hidden="true"></div>
-    <div class="orb right-[6%] top-24 h-64 w-64 bg-teal/20" aria-hidden="true"></div>
-
-    <div class="relative mx-auto flex max-w-6xl flex-col items-start gap-10 px-5 pb-10 pt-8 sm:px-8 sm:pb-14 sm:pt-16 md:flex-row md:items-center md:pb-20 md:pt-24">
-      <div class="flex-1">
-        <span class="eyebrow rise">Lead full-stack developer</span>
-        <h1 class="rise mt-4 text-4xl sm:mt-6 font-bold leading-[1.08] tracking-tight text-ink text-balance sm:text-5xl md:text-6xl" style="--i:1">
-          Notes on building for the web, <span class="accent">from types to the cloud.</span>
+  <section class="mx-auto max-w-6xl px-5 pt-8 sm:px-8 sm:pt-14">
+    <div class="flex items-end justify-between gap-12">
+      <div class="md:pb-12">
+        <h1 class="max-w-3xl text-4xl font-extrabold leading-[1.08] tracking-tight text-balance sm:text-5xl md:text-6xl">
+          Notes on building for the web, from types to the cloud.
         </h1>
-        <p class="rise mt-4 max-w-2xl text-base leading-relaxed text-muted sm:mt-6 sm:text-lg" style="--i:2">
-          I write about what I run into on real projects: TypeScript all the way through, frontend frameworks and their
-          reactivity models, AWS and Terraform, Postgres, and the trade-offs behind each choice.
+        <p class="mt-5 max-w-2xl text-base leading-relaxed sm:mt-6 sm:text-lg">
+          I’m Samy, a lead full-stack developer. I write about what I run into on real projects: TypeScript all the way
+          through, frontend frameworks and their reactivity models, AWS and Terraform, Postgres, and the trade-offs behind
+          each choice. <a class="link" href="/cv">More about me</a>
         </p>
-        <div class="rise mt-6 flex flex-wrap items-center gap-2 sm:mt-8" style="--i:3">
-          {
-            topics.map(([tag, count]) => (
-              <a class="chip" href={tagUrl(tag)}>
-                {tagLabel(tag)} <span class="ml-1.5 font-mono text-[11px] text-dim">{count}</span>
-              </a>
-            ))
-          }
-        </div>
       </div>
-
-      <a href="/cv" class="rise group hidden shrink-0 md:block" style="--i:2" aria-label="About me">
-        <span class="logo-ring-lg">
-          <img src="/android-chrome-512x512.png" alt="" width="176" height="176" class="h-44 w-44 rounded-full bg-bg" />
-        </span>
-        <span class="link-arrow mt-4 w-full justify-center">About me →</span>
-      </a>
+      <img src="/android-chrome-512x512.png" alt="" width="224" height="224" class="hidden h-56 w-56 shrink-0 md:block" />
     </div>
+    <div class="mt-8 md:mt-0"><TagBar posts={posts} limit={8} /></div>
   </section>
 
-  <section class="mx-auto max-w-6xl px-5 sm:px-8" aria-labelledby="latest">
-    <div class="mb-6 flex items-end justify-between gap-4">
-      <h2 id="latest" class="text-sm font-semibold uppercase tracking-[0.14em] text-muted">Latest article</h2>
-    </div>
-    {latest && <BlogCard post={latest} featured />}
+  <section class="mx-auto max-w-6xl px-5 sm:px-8">
+    <h2 class="section-title mb-5 mt-14 sm:mt-20">Latest article</h2>
+    {latest && <LatestPost post={latest} />}
 
-    <div class="mb-6 mt-12 flex items-end justify-between gap-4 sm:mt-16">
-      <h2 class="text-sm font-semibold uppercase tracking-[0.14em] text-muted">All articles</h2>
-      <span class="font-mono text-[12px] text-dim">{posts.length} posts</span>
+    <div class="mb-5 mt-14 flex items-baseline justify-between gap-4 sm:mt-20">
+      <h2 class="section-title">All articles</h2>
+      <span class="font-mono text-[13px] text-muted">{posts.length} posts</span>
     </div>
-    <ul class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    <ul class="border-b border-line">
       {
-        rest.map((post, index) => (
+        rest.map((post) => (
           <li>
-            <BlogCard post={post} index={index + 1} />
+            <BlogRow post={post} />
           </li>
         ))
       }
     </ul>
   </section>
 </Layout>
-
-<style>
-  .logo-ring-lg {
-    display: grid;
-    place-items: center;
-    padding: 3px;
-    border-radius: 999px;
-    background: var(--grad);
-    box-shadow: 0 0 60px -10px rgb(var(--teal) / 0.55);
-    transition: box-shadow 0.3s, scale 0.3s;
-  }
-  a:hover .logo-ring-lg {
-    scale: 1.03;
-    box-shadow: 0 0 80px -6px rgb(var(--violet) / 0.6);
-  }
-</style>

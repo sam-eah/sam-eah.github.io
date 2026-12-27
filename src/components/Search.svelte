@@ -85,7 +85,7 @@
 <dialog bind:this={dialog} onclick={(e) => e.target === dialog && dialog?.close()} aria-label="Search articles">
   <div class="panel">
     <div class="field">
-      <svg class="h-4 w-4 shrink-0 text-dim" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <svg class="h-4 w-4 shrink-0 text-muted" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <circle cx="11" cy="11" r="7" />
         <path stroke-linecap="round" d="m16.5 16.5 4 4" />
       </svg>
@@ -127,17 +127,14 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0 0.65rem;
-    border-radius: 12px;
     font-size: 13px;
     color: rgb(var(--muted));
     border: 1px solid rgb(var(--border));
-    background: rgb(var(--panel));
-    transition: color 0.2s, border-color 0.2s, background 0.2s;
+    transition: color 0.15s, border-color 0.15s;
   }
   .trigger:hover {
     color: rgb(var(--ink));
     border-color: rgb(var(--border-strong));
-    background: rgb(var(--panel-2));
   }
   .trigger .label,
   .trigger kbd {
@@ -155,11 +152,11 @@
 
   kbd {
     padding: 0.1rem 0.4rem;
-    border-radius: 6px;
     font: 500 11px/1.5 var(--font-mono);
-    color: rgb(var(--dim));
+    font-variation-settings: 'MONO' 1;
+    color: rgb(var(--muted));
     border: 1px solid rgb(var(--border));
-    background: rgb(var(--panel-2));
+    background: rgb(var(--panel));
   }
 
   dialog {
@@ -167,23 +164,19 @@
     max-height: min(560px, calc(100dvh - 6rem));
     margin: 12vh auto auto;
     padding: 0;
-    border-radius: 18px;
     color: rgb(var(--text));
     border: 1px solid rgb(var(--border-strong));
     background: rgb(var(--bg));
-    box-shadow: 0 40px 120px -30px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(var(--teal) / 0.08);
   }
   dialog[open] {
     animation: pop 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
   dialog::backdrop {
-    background: rgb(4 7 13 / 0.55);
-    backdrop-filter: blur(6px);
+    background: rgb(43 26 35 / 0.55);
   }
   @keyframes pop {
     from {
       opacity: 0;
-      scale: 0.97;
       translate: 0 -6px;
     }
   }
@@ -210,7 +203,7 @@
     outline: none;
   }
   input::placeholder {
-    color: rgb(var(--dim));
+    color: rgb(var(--muted));
   }
   input::-webkit-search-cancel-button {
     display: none;
@@ -218,11 +211,10 @@
 
   .caption {
     padding: 0.8rem 1.1rem 0.3rem;
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: rgb(var(--dim));
+    font: 500 13px/1.4 var(--font-mono);
+    font-variation-settings: 'MONO' 1;
+    font-variation-settings: 'MONO' 1;
+    color: rgb(var(--muted));
   }
 
   ul {
@@ -233,12 +225,12 @@
     display: grid;
     gap: 0.15rem;
     padding: 0.65rem 0.75rem;
-    border-radius: 12px;
-    border: 1px solid transparent;
   }
   ul a.selected {
-    border-color: rgb(var(--teal) / 0.3);
-    background: rgb(var(--teal) / 0.07);
+    background: rgb(var(--butter));
+  }
+  ul a.selected :is(.title, .meta) {
+    color: rgb(var(--on-pastel));
   }
   .title {
     font-weight: 600;

@@ -4,84 +4,120 @@
 /* The theme is driven by a `.dark` class on <html> (set before first paint) */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+  One typeface, two voices: Recursive goes from sans to monospace. Prose and
+  titles use the sans cut, code and metadata the mono one. Only the two files the site needs are loaded.
+*/
+@font-face {
+  font-family: 'Recursive Sans';
+  font-weight: 300 1000;
+  font-display: swap;
+  src: url('@fontsource-variable/recursive/files/recursive-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Recursive Mono';
+  font-weight: 300 1000;
+  font-display: swap;
+  src: url('@fontsource-variable/recursive/files/recursive-latin-mono-normal.woff2') format('woff2');
+}
+
 @theme inline {
   --color-bg: rgb(var(--bg));
   --color-ink: rgb(var(--ink));
   --color-text: rgb(var(--text));
   --color-muted: rgb(var(--muted));
-  --color-dim: rgb(var(--dim));
-  --color-teal: rgb(var(--teal));
-  --color-sky: rgb(var(--blue));
-  --color-violet: rgb(var(--violet));
+  --color-accent: rgb(var(--accent));
   --color-line: rgb(var(--border));
-  --color-line-strong: rgb(var(--border-strong));
   --color-panel: rgb(var(--panel));
-  --color-panel-2: rgb(var(--panel-2));
-  --font-sans: 'Inter Variable', Inter, 'Segoe UI Variable Display', ui-sans-serif, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Recursive Sans', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Recursive Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono--font-variation-settings: 'MONO' 1;
 }
 
 /* =====================================================================
-   Design tokens — navy / teal → blue → violet, shared with my decks
-   Colors are RGB triplets so Tailwind can apply alpha (bg-teal/10…)
+   Design tokens: plum ink on blush paper, flat pastels, square corners.
+   The frame of a post's image takes the pastel of its topic (topicOf in
+   lib/posts.ts); butter is the highlighter. RGB triplets, so alpha can be applied.
    ===================================================================== */
 :root {
   color-scheme: light;
-  --bg: 246 248 252;
-  --bg-deep: 238 242 248;
-  --ink: 11 18 32;
-  --text: 51 62 82;
-  --muted: 92 104 124;
-  --dim: 140 152 170;
-  --teal: 13 148 136;
-  --blue: 37 99 235;
-  --violet: 124 58 237;
-  --green: 22 163 74;
-  --red: 225 29 72;
-  --amber: 217 119 6;
-  --panel: 255 255 255 / 0.7;
-  --panel-2: 255 255 255 / 0.95;
-  --border: 15 23 42 / 0.09;
-  --border-strong: 15 23 42 / 0.18;
-  --dot: 15 23 42 / 0.07;
-  --glow-a: 124 58 237 / 0.1;
-  --glow-b: 13 148 136 / 0.08;
-  --grad: linear-gradient(100deg, rgb(var(--teal)) 0%, rgb(var(--blue)) 45%, rgb(var(--violet)) 100%);
-  --grad-shimmer: linear-gradient(100deg, rgb(var(--teal)) 0%, rgb(var(--blue)) 25%, rgb(var(--violet)) 50%, rgb(var(--blue)) 75%, rgb(var(--teal)) 100%);
+  --bg: 250 236 231;
+  --panel: 255 247 243;
+  --ink: 53 32 43;
+  --text: 78 58 68;
+  --muted: 118 93 104;
+  --accent: 161 44 82;
+  --border: 53 32 43 / 0.16;
+  --border-strong: 53 32 43 / 0.45;
+
+  /* pastels, and the ink that sits on them in both themes */
+  --apricot: 246 184 143;
+  --denim: 175 200 218;
+  --lilac: 205 182 223;
+  --pistachio: 196 208 143;
+  --butter: 242 212 121;
+  --on-pastel: 43 26 35;
+
+  /* same hues, dark enough for strokes and text */
+  --apricot-deep: 164 74 20;
+  --denim-deep: 43 92 124;
+  --lilac-deep: 111 73 138;
+  --pistachio-deep: 82 99 24;
+  --butter-deep: 122 91 0;
+
+  /* fills of the drawn covers: text sits on them, so they darken with the theme */
+  --apricot-tint: var(--apricot);
+  --denim-tint: var(--denim);
+  --lilac-tint: var(--lilac);
+  --pistachio-tint: var(--pistachio);
+  --butter-tint: var(--butter);
+
   --header-h: 64px;
 }
 
 .dark {
   color-scheme: dark;
-  --bg: 7 11 20;
-  --bg-deep: 4 7 13;
-  /* kept well below pure white: big bold titles glare on a phone in the dark,
-     so they stay close to the body text and let weight and size do the work */
-  --ink: 200 208 221;
-  --text: 194 202 215;
-  --muted: 141 154 176;
-  --dim: 93 106 128;
-  --teal: 94 234 212;
-  --blue: 96 165 250;
-  --violet: 167 139 250;
-  --green: 74 222 128;
-  --red: 251 113 133;
-  --amber: 251 191 36;
-  --panel: 255 255 255 / 0.035;
-  --panel-2: 255 255 255 / 0.06;
-  --border: 255 255 255 / 0.09;
-  --border-strong: 255 255 255 / 0.2;
-  --dot: 255 255 255 / 0.055;
-  --glow-a: 167 139 250 / 0.13;
-  --glow-b: 94 234 212 / 0.09;
+  --bg: 39 28 34;
+  --panel: 49 36 43;
+  /* kept well below pure white: big bold titles glare on a phone in the dark */
+  --ink: 227 208 199;
+  --text: 211 192 186;
+  --muted: 174 151 156;
+  --accent: 243 160 172;
+  --border: 227 208 199 / 0.16;
+  --border-strong: 227 208 199 / 0.42;
+
+  --apricot: 227 165 126;
+  --denim: 154 181 201;
+  --lilac: 185 161 204;
+  --pistachio: 175 189 124;
+  --butter: 221 192 109;
+
+  --apricot-deep: var(--apricot);
+  --denim-deep: var(--denim);
+  --lilac-deep: var(--lilac);
+  --pistachio-deep: var(--pistachio);
+  --butter-deep: var(--butter);
+
+  --apricot-tint: 133 88 68;
+  --denim-tint: 80 101 118;
+  --lilac-tint: 108 87 122;
+  --pistachio-tint: 98 104 66;
+  --butter-tint: 122 100 58;
 }
+
+/* Sets --topic for everything inside */
+.topic-interfaces { --topic: var(--apricot); }
+.topic-cloud { --topic: var(--denim); }
+.topic-services { --topic: var(--lilac); }
+.topic-maps { --topic: var(--pistachio); }
 
 /* =====================================================================
    Base
    ===================================================================== */
 @layer base {
   html {
-    background: rgb(var(--bg-deep));
+    background: rgb(var(--bg));
     scroll-padding-top: calc(var(--header-h) + 24px);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -92,20 +128,6 @@
     min-height: 100dvh;
     color: rgb(var(--text));
     background: rgb(var(--bg));
-    font-feature-settings: 'cv11', 'ss01';
-  }
-
-  /* Ambient background: two soft glows over a dot grid (fixed, behind everything) */
-  body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background:
-      radial-gradient(900px 520px at 100% 0%, rgb(var(--glow-a)), transparent 70%),
-      radial-gradient(800px 520px at 0% 100%, rgb(var(--glow-b)), transparent 70%),
-      radial-gradient(circle, rgb(var(--dot)) 1px, transparent 1.2px) 0 0 / 28px 28px;
   }
 
   h1, h2, h3, h4 {
@@ -113,8 +135,8 @@
   }
 
   ::selection {
-    background: rgb(var(--teal) / 0.28);
-    color: rgb(var(--ink));
+    background: rgb(var(--butter));
+    color: rgb(var(--on-pastel));
   }
 
   button:not(:disabled),
@@ -123,9 +145,8 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgb(var(--teal));
+    outline: 2px solid rgb(var(--accent));
     outline-offset: 3px;
-    border-radius: 6px;
   }
 }
 
@@ -133,182 +154,133 @@
    Components
    ===================================================================== */
 @layer components {
-  /* Gradient text, with a slow shimmer */
-  .accent {
-    background: var(--grad-shimmer);
-    background-size: 200% 100%;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    animation: shimmer 8s linear infinite;
-  }
-
-  /* Pill label with a glowing dot (deck "eyebrow") */
-  .eyebrow {
-    @apply inline-flex items-center gap-2.5 rounded-full py-1.5 pl-3 pr-3.5 text-[12px] font-semibold uppercase tracking-[0.14em];
+  .section-title {
+    @apply text-xl font-bold tracking-tight;
     color: rgb(var(--ink));
-    border: 1px solid rgb(var(--border));
-    background: rgb(var(--panel));
-  }
-  .eyebrow::before {
-    content: '';
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--grad);
-    box-shadow: 0 0 12px rgb(var(--teal) / 0.7);
-    animation: pulse-dot 2.4s ease-in-out infinite;
   }
 
-  .chip {
-    @apply inline-flex items-center rounded-full px-3 py-1 text-[13px] transition-colors;
-    color: rgb(var(--muted));
-    border: 1px solid rgb(var(--border));
-    background: rgb(var(--panel));
-  }
-  a.chip:hover,
-  button.chip:hover {
+  /* Text link: the underline is the affordance */
+  .link {
     color: rgb(var(--ink));
-    border-color: rgb(var(--teal) / 0.45);
-    background: rgb(var(--teal) / 0.06);
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--border-strong));
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    transition: color 0.15s, text-decoration-color 0.15s;
   }
-  .chip b {
-    @apply mr-2 font-semibold;
-    background: var(--grad);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* Card with a gradient hairline on top */
-  .card {
-    --c: var(--teal);
-    position: relative;
-    border: 1px solid rgb(var(--border));
-    border-radius: 18px;
-    background:
-      linear-gradient(180deg, rgb(var(--c) / 0.07), transparent 70%),
-      rgb(var(--panel));
-    transition:
-      translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
-      border-color 0.25s,
-      box-shadow 0.25s;
-  }
-  .card::before {
-    content: '';
-    position: absolute;
-    left: 22px;
-    right: 22px;
-    top: -1px;
-    height: 2px;
-    border-radius: 2px;
-    background: linear-gradient(90deg, rgb(var(--c)), transparent);
-    z-index: 1;
-  }
-  .card.violet { --c: var(--violet); }
-  .card.blue { --c: var(--blue); }
-  .card-hover:hover {
-    translate: 0 -3px;
-    border-color: rgb(var(--border-strong));
-    box-shadow: 0 24px 60px -28px rgb(var(--teal) / 0.25);
+  .link:hover {
+    color: rgb(var(--accent));
+    text-decoration-color: currentColor;
   }
 
   .icon-btn {
-    @apply inline-flex h-9 w-9 items-center justify-center rounded-xl transition;
+    @apply inline-flex h-9 w-9 items-center justify-center;
     color: rgb(var(--muted));
-    border: 1px solid rgb(var(--border));
-    background: rgb(var(--panel));
+    transition: color 0.15s, background 0.15s;
   }
   .icon-btn:hover {
-    color: rgb(var(--ink));
-    border-color: rgb(var(--border-strong));
-    background: rgb(var(--panel-2));
+    color: rgb(var(--on-pastel));
+    background: rgb(var(--butter));
   }
 
-  /* Small tag label (cards) / link (articles, filter bar) */
+  /* Modal dialogs (missions, CV): a sticky title bar over a scrolling body */
+  .modal {
+    width: min(44rem, calc(100vw - 2rem));
+    max-width: none;
+    max-height: min(85dvh, 60rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    color: rgb(var(--text));
+    background: rgb(var(--panel));
+    border: 1px solid rgb(var(--border-strong));
+  }
+  .modal[open] {
+    display: flex;
+    flex-direction: column;
+    animation: modal-in 0.18s ease-out;
+  }
+  .modal::backdrop {
+    background: rgb(43 26 35 / 0.6);
+  }
+  .modal-head {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 0.9rem 0.9rem 1.4rem;
+    border-bottom: 1px solid rgb(var(--border));
+  }
+  .modal-body {
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 1.25rem 1.4rem 1.5rem;
+  }
+
+  /* Small mono label (missions) / link (articles) */
   .tag {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11.5px] transition-colors;
+    @apply inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[12.5px];
     color: rgb(var(--muted));
     border: 1px solid rgb(var(--border));
-    background: rgb(var(--panel));
+    transition: color 0.15s, background 0.15s, border-color 0.15s;
   }
-  a.tag:hover,
-  button.tag:hover {
+  .tag b {
+    font-weight: 650;
     color: rgb(var(--ink));
-    border-color: rgb(var(--teal) / 0.45);
   }
-  .tag[aria-pressed='true'] {
+  a.tag:hover {
     color: rgb(var(--ink));
-    border-color: rgb(var(--teal) / 0.6);
-    background: rgb(var(--teal) / 0.12);
-  }
-  .tag .count {
-    color: rgb(var(--dim));
-  }
-
-  .link-arrow {
-    @apply inline-flex items-center gap-1 text-sm font-medium transition-transform;
-    color: rgb(var(--teal));
-  }
-  .link-arrow:hover { translate: 3px 0; }
-
-  /* ---------- Rise-in animation (staggered with --i) ---------- */
-  .rise {
-    animation: rise 0.62s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
-    animation-delay: calc(var(--i, 0) * 55ms + 60ms);
+    border-color: rgb(var(--border-strong));
   }
 }
 
 /* =====================================================================
-   Article body: prose tuned to the deck's typography
+   Article body: prose, with titles marked up like their markdown source
    ===================================================================== */
 .post-body {
   --tw-prose-body: rgb(var(--text));
   --tw-prose-headings: rgb(var(--ink));
   --tw-prose-lead: rgb(var(--muted));
-  --tw-prose-links: rgb(var(--teal));
+  --tw-prose-links: rgb(var(--accent));
   --tw-prose-bold: rgb(var(--ink));
-  --tw-prose-counters: rgb(var(--teal));
-  --tw-prose-bullets: rgb(var(--teal));
+  --tw-prose-counters: rgb(var(--accent));
+  --tw-prose-bullets: rgb(var(--accent));
   --tw-prose-hr: rgb(var(--border));
   --tw-prose-quotes: rgb(var(--ink));
   --tw-prose-quote-borders: transparent;
   --tw-prose-captions: rgb(var(--muted));
-  --tw-prose-code: rgb(var(--teal));
+  --tw-prose-code: rgb(var(--ink));
   --tw-prose-th-borders: rgb(var(--border));
   --tw-prose-td-borders: rgb(var(--border));
   font-size: 1.075rem;
   line-height: 1.75;
+  /* long URLs and identifiers must not widen the page on a phone */
+  overflow-wrap: break-word;
 }
 
 .post-body :where(h2, h3, h4) {
-  letter-spacing: -0.02em;
-  font-weight: 680;
+  letter-spacing: -0.015em;
+  font-weight: 750;
 }
-.post-body :where(h2) {
-  position: relative;
-  padding-top: 0.6em;
-  font-size: 1.6em;
-}
-.post-body :where(h2)::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 44px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--grad);
-}
+.post-body :where(h2) { font-size: 1.6em; }
 .post-body :where(h3) { font-size: 1.25em; }
+.post-body :where(h2, h3)::before {
+  font-family: var(--font-mono);
+  font-variation-settings: 'MONO' 1;
+  font-weight: 400;
+  color: rgb(var(--accent));
+}
+/* the empty alternative keeps the marks out of screen readers */
+.post-body :where(h2)::before { content: '## '; content: '## ' / ''; }
+.post-body :where(h3)::before { content: '### '; content: '### ' / ''; }
 
 .post-body :where(a) {
-  text-decoration-color: rgb(var(--teal) / 0.4);
+  text-decoration-color: rgb(var(--accent) / 0.4);
   text-underline-offset: 3px;
   font-weight: 500;
   transition: text-decoration-color 0.2s;
 }
-.post-body :where(a):hover { text-decoration-color: rgb(var(--teal)); }
+.post-body :where(a):hover { text-decoration-color: rgb(var(--accent)); }
 
 .post-body :where(p) { text-wrap: pretty; }
 
@@ -318,29 +290,32 @@
   font-size: 0.84em;
   font-weight: 500;
   padding: 0.12em 0.4em;
-  border-radius: 6px;
-  background: rgb(var(--teal) / 0.09);
+  font-variation-settings: 'MONO' 1;
+  background: rgb(var(--ink) / 0.08);
 }
 .post-body :where(:not(pre) > code)::before,
 .post-body :where(:not(pre) > code)::after { content: none; }
 
-/* Code windows (Shiki output) */
+/* Code blocks: Shiki only outputs variables, so the colors follow the theme */
+:root {
+  --astro-code-foreground: rgb(var(--text));
+  --astro-code-background: rgb(var(--panel));
+  --astro-code-token-comment: rgb(var(--muted));
+  --astro-code-token-keyword: rgb(var(--accent));
+  --astro-code-token-string: rgb(var(--pistachio-deep));
+  --astro-code-token-string-expression: rgb(var(--pistachio-deep));
+  --astro-code-token-constant: rgb(var(--apricot-deep));
+  --astro-code-token-function: rgb(var(--denim-deep));
+  --astro-code-token-parameter: rgb(var(--lilac-deep));
+  --astro-code-token-punctuation: rgb(var(--muted));
+  --astro-code-token-link: rgb(var(--denim-deep));
+}
 .post-body pre.astro-code {
   position: relative;
   padding: 0;
   margin: 1.75em 0;
-  border-radius: 14px;
-  border: 1px solid rgb(255 255 255 / 0.09);
-  background-color: #0a1020 !important;
-  box-shadow:
-    0 24px 60px -28px rgb(0 0 0 / 0.7),
-    0 0 0 1px rgb(0 0 0 / 0.25);
+  border-radius: 0;
   font-variant-ligatures: none;
-  transition: border-color 0.25s, box-shadow 0.25s;
-}
-.post-body pre.astro-code:hover {
-  border-color: rgb(94 234 212 / 0.3);
-  box-shadow: 0 24px 60px -24px rgb(94 234 212 / 0.22);
 }
 .post-body pre.astro-code::before {
   content: attr(data-language);
@@ -349,110 +324,76 @@
   display: flex;
   align-items: center;
   height: 36px;
-  padding-left: 64px;
-  font: 500 12px/1 var(--font-mono);
-  color: #8d9ab0;
-  text-transform: lowercase;
-  border-bottom: 1px solid rgb(255 255 255 / 0.08);
-  background:
-    radial-gradient(circle at 20px 18px, #ff5f57aa 5px, transparent 5.5px),
-    radial-gradient(circle at 37px 18px, #febc2eaa 5px, transparent 5.5px),
-    radial-gradient(circle at 54px 18px, #28c840aa 5px, transparent 5.5px),
-    rgb(255 255 255 / 0.035);
+  padding-left: 1.25rem;
+  font: 500 12.5px/1 var(--font-mono);
+  font-variation-settings: 'MONO' 1;
+  color: rgb(var(--muted));
+  border-bottom: 1px solid rgb(var(--border));
 }
 .post-body pre.astro-code > code {
   display: block;
   padding: 1rem 1.25rem 1.15rem;
   font: 0.86rem/1.65 var(--font-mono);
-  color: #c9d1dd;
+  font-variation-settings: 'MONO' 1;
 }
 
-/* Blockquote as a callout */
+/* Blockquote: a passage gone over with the highlighter */
 .post-body :where(blockquote) {
-  position: relative;
-  overflow: hidden;
-  padding: 0.9em 1.25em 0.9em 1.5em;
-  border-radius: 14px;
-  border: 1px solid rgb(var(--border));
-  background: rgb(var(--panel));
+  padding: 1em 1.4em;
+  border: 0;
+  background: rgb(var(--butter));
+  color: rgb(var(--on-pastel));
   font-style: normal;
   font-weight: 450;
 }
-.post-body :where(blockquote)::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 4px;
-  background: var(--grad);
-}
+.post-body :where(blockquote) :where(a, strong, code) { color: inherit; }
 .post-body :where(blockquote p)::before,
 .post-body :where(blockquote p)::after { content: none; }
+.post-body :where(blockquote > :first-child) { margin-top: 0; }
+.post-body :where(blockquote > :last-child) { margin-bottom: 0; }
 
 /* Tables */
 .post-body :where(table) {
   display: block;
   overflow-x: auto;
-  border-collapse: separate;
-  border-spacing: 0;
-  border: 1px solid rgb(var(--border));
-  border-radius: 14px;
-  background: rgb(var(--panel));
   font-size: 0.92em;
 }
 .post-body :where(thead th) {
-  padding: 0.7em 1em;
-  font-size: 0.72em;
-  font-weight: 650;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: rgb(var(--muted));
-  background: rgb(var(--ink) / 0.03);
+  padding: 0.6em 1em;
+  font-family: var(--font-mono);
+  font-variation-settings: 'MONO' 1;
+  font-size: 0.9em;
+  font-weight: 600;
+  color: rgb(var(--ink));
 }
 .post-body :where(tbody td) { padding: 0.6em 1em; }
 .post-body :where(tbody tr:last-child td) { border-bottom: 0; }
 
 .post-body :where(img) {
-  border-radius: 14px;
   border: 1px solid rgb(var(--border));
-  box-shadow: 0 30px 70px -40px rgb(0 0 0 / 0.6);
 }
 
 .post-body :where(hr) {
   border: 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgb(var(--teal) / 0.4), rgb(var(--violet) / 0.4), transparent);
+  background: rgb(var(--border-strong));
 }
 
-.post-body :where(li)::marker { color: rgb(var(--teal)); }
+.post-body :where(li)::marker { color: rgb(var(--accent)); }
 
-/* =====================================================================
-   Animations
-   ===================================================================== */
-@keyframes rise {
-  from { opacity: 0; translate: 0 16px; filter: blur(6px); }
-  to { opacity: 1; translate: 0 0; filter: blur(0); }
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
 }
-@keyframes shimmer {
-  to { background-position: 200% 0; }
+/* the page behind a modal stays put */
+html {
+  scrollbar-gutter: stable;
 }
-@keyframes pulse-dot {
-  50% { box-shadow: 0 0 0 5px rgb(var(--teal) / 0.12), 0 0 16px rgb(var(--teal) / 0.9); }
+html:has(.modal[open]) {
+  overflow: hidden;
 }
-@keyframes float-a {
-  50% { translate: -30px 24px; }
-}
-@keyframes float-b {
-  50% { translate: 26px -20px; }
-}
-
-.orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(70px);
-  pointer-events: none;
-  animation: float-a 14s ease-in-out infinite;
-}
-.orb + .orb { animation: float-b 11s ease-in-out infinite; }
 
 /* =====================================================================
    View transitions: a quick blur-fade for the page, morphs for shared elements
@@ -476,19 +417,22 @@
   }
 }
 
-/*
-  No rise-in after a client-side navigation (class set in BaseHead on astro:before-swap).
-  It must stay on for the whole page: toggling `animation` back on would replay it.
-*/
-.no-rise .rise {
-  animation: none;
-}
-
 /* =====================================================================
    Interactive article covers (SVG inlined on article pages, drawn by
    scripts/covers.mjs). Hovering a `.hl.hN` group lights it up, dims the
    others and shows the matching `.cN` caption.
    ===================================================================== */
+.cover svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.cover svg .bg {
+  display: none;
+}
+.cover svg [font-family*='Mono'] {
+  font-variation-settings: 'MONO' 1;
+}
 .cover svg .hl,
 .cover svg .dim,
 .cover svg .cap {
@@ -499,12 +443,6 @@
 }
 .cover svg:has(.hl:hover) .dim {
   opacity: 0.35;
-}
-.cover svg .glow {
-  transition: filter 0.25s;
-}
-.cover svg .hl:hover .glow {
-  filter: drop-shadow(0 0 12px currentColor);
 }
 .cover svg .wire {
   animation: cover-flow 3s linear infinite;
@@ -548,11 +486,11 @@
   gap: 0.35rem;
   height: 26px;
   padding: 0 0.6rem;
-  border-radius: 8px;
   font: 500 11.5px/1 var(--font-mono);
-  color: #8d9ab0;
-  background: rgb(255 255 255 / 0.04);
-  border: 1px solid rgb(255 255 255 / 0.08);
+  font-variation-settings: 'MONO' 1;
+  color: rgb(var(--muted));
+  background: rgb(var(--panel));
+  border: 1px solid rgb(var(--border));
   opacity: 0.75;
   transition: opacity 0.2s, color 0.2s, border-color 0.2s;
 }
@@ -562,20 +500,20 @@
   opacity: 1;
 }
 .post-body .code-copy:hover {
-  color: #dae0e9;
-  border-color: rgb(94 234 212 / 0.4);
+  color: rgb(var(--ink));
+  border-color: rgb(var(--border-strong));
 }
 .post-body .code-copy.done {
-  color: rgb(94 234 212);
-  border-color: rgb(94 234 212 / 0.4);
+  color: rgb(var(--accent));
+  border-color: rgb(var(--border-strong));
 }
 
-/* "#" link after section titles (added by BlogPost's script) */
+/* "¶" link after section titles (added by BlogPost's script) */
 .post-body .heading-anchor {
   position: relative;
   margin-left: 0.15em;
   font-weight: 500;
-  color: rgb(var(--teal) / 0.55);
+  color: rgb(var(--accent) / 0.55);
   text-decoration: none;
   opacity: 0;
   transition: opacity 0.2s, color 0.2s;
@@ -586,7 +524,7 @@
   opacity: 1;
 }
 .post-body .heading-anchor:hover {
-  color: rgb(var(--teal));
+  color: rgb(var(--accent));
 }
 /* no hover on touch screens: keep them visible */
 @media (hover: none) {
@@ -605,17 +543,16 @@
   top: 50%;
   translate: 0 -50%;
   padding: 0.2rem 0.5rem;
-  border-radius: 6px;
   font: 500 11.5px/1.4 var(--font-mono);
+  font-variation-settings: 'MONO' 1;
   letter-spacing: 0;
   white-space: nowrap;
-  color: rgb(var(--teal));
+  color: rgb(var(--accent));
   background: rgb(var(--panel));
-  border: 1px solid rgb(var(--teal) / 0.4);
-  opacity: 0;
+  border: 1px solid rgb(var(--accent) / 0.4);
+  display: none;
   pointer-events: none;
-  transition: opacity 0.2s;
 }
 .post-body .heading-anchor.done::after {
-  opacity: 1;
+  display: block;
 }

@@ -1,7 +1,5 @@
 ---
 import { ClientRouter } from 'astro:transitions';
-import '@fontsource-variable/inter';
-import '@fontsource-variable/jetbrains-mono';
 import '~/assets/styles/tailwind.css';
 
 interface Props {
@@ -65,9 +63,6 @@ const { title, description, image = '/old_computer.png', type = 'website' } = As
       window.__themeHooked = true;
       document.addEventListener('astro:before-swap', (e) => {
         apply(e.newDocument);
-        // Rise-in animations are for the first load only: after a client-side
-        // navigation the view transition already animates the page in.
-        e.newDocument.documentElement.classList.add('no-rise');
       });
       window.addEventListener('storage', (e) => e.key === 'theme' && apply(document));
     }

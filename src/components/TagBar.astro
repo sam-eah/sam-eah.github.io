@@ -1,0 +1,106 @@
+---
+/**
+ * Tags with their number of posts, most used first, as plain text under a thin
+ * rule. Links to the filtered list, or filter buttons on the blog page itself.
+ */
+import { tagCounts, tagLabel, tagUrl, type Post } from '~/lib/posts';
+
+interface Props {
+  posts: Post[];
+  /** Only show the most used ones, the others behind a "…" button. */
+  limit?: number;
+  /** Render toggles (wired by the blog page) instead of links. */
+  filter?: boolean;
+}
+
+const { posts, limit = Infinity, filter = false } = Astro.props;
+const tags = tagCounts(posts);
+---
+
+<div class="bar" role="group" aria-label={filter ? 'Filter by tag' : 'Tags'}>
+  {
+    filter && (
+      <button type="button" class="item" data-tag="" aria-pressed="true">
+        <span class="name">All</span><span class="count">{posts.length}</span>
+      </button>
+    )
+  }
+  {
+    tags.map(([tag, count], i) =>
+      filter ? (
+        <button type="button" class="item" data-tag={tag} data-label={tagLabel(tag)} aria-pressed="false">
+          <span class="name">{tagLabel(tag)}</span><span class="count">{count}</span>
+        </button>
+      ) : (
+        <a class="item" href={tagUrl(tag)} hidden={i >= limit} data-extra={i >= limit ? '' : undefined}>
+          <span class="name">{tagLabel(tag)}</span><span class="count">{count}</span>
+        </a>
+      ),
+    )
+  }
+  {
+    tags.length > limit && (
+      <button type="button" class="item more" data-more aria-expanded="false" aria-label={`Show ${tags.length - limit} more tags`}>
+        …
+      </button>
+    )
+  }
+</div>
+
+<script>
+  import { onPageLoad } from '~/lib/page-load';
+
+  onPageLoad(() => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('[data-more]')) {
+      const extras = [...button.parentElement!.querySelectorAll<HTMLElement>('[data-extra]')];
+      button.addEventListener('click', () => {
+        const open = button.getAttribute('aria-expanded') !== 'true';
+        for (const tag of extras) tag.hidden = !open;
+        button.setAttribute('aria-expanded', String(open));
+        button.setAttribute('aria-label', open ? 'Show fewer tags' : `Show ${extras.length} more tags`);
+        button.textContent = open ? 'less' : '…';
+      });
+    }
+  });
+</script>
+
+<style>
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgb(var(--border-strong));
+  }
+  .item {
+    padding: 0.15rem 0;
+    font-size: 15px;
+    color: rgb(var(--muted));
+    transition: color 0.15s;
+  }
+  .item:hover,
+  .item[aria-pressed='true'] {
+    color: rgb(var(--ink));
+  }
+  .item:hover .name,
+  .item[aria-pressed='true'] .name {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  .more {
+    padding-inline: 0.4rem;
+    margin-inline: -0.4rem;
+    font-family: var(--font-mono);
+    font-variation-settings: 'MONO' 1;
+  }
+  .count {
+    margin-left: 0.3rem;
+    font: 400 13px/1 var(--font-mono);
+    font-variation-settings: 'MONO' 1;
+  }
+  @media (max-width: 640px) {
+    .bar {
+      column-gap: 1.1rem;
+    }
+  }
+</style>

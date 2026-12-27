@@ -148,10 +148,6 @@
     transition: top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
     overflow-y: auto;
     scrollbar-width: thin;
-    padding: 0.9rem;
-    border-radius: 16px;
-    border: 1px solid rgb(var(--border));
-    background: rgb(var(--panel));
   }
 
   :global(html.header-hidden) .toc {
@@ -164,10 +160,9 @@
     align-items: center;
     justify-content: space-between;
     padding: 0.15rem 0.35rem 0.6rem;
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font: 500 13px/1.4 var(--font-mono);
+    font-variation-settings: 'MONO' 1;
+    font-variation-settings: 'MONO' 1;
     color: rgb(var(--muted));
   }
 
@@ -205,9 +200,7 @@
     top: 4px;
     bottom: 4px;
     width: 2px;
-    border-radius: 2px;
-    background: var(--grad);
-    box-shadow: 0 0 10px rgb(var(--teal) / 0.7);
+    background: rgb(var(--accent));
   }
 
   /* small screens use the floating pill instead */
@@ -223,21 +216,17 @@
     position: fixed;
     z-index: 30;
     left: var(--gap);
-    bottom: calc(var(--gap) + 4px);
+    bottom: calc(var(--gap) + 2px);
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    height: 44px;
+    height: 48px;
     /* leave room for the back-to-top button on the right */
     max-width: calc(100vw - 2 * var(--gap) - 52px - 12px);
     padding: 0 1rem 0 0.85rem;
-    border-radius: 999px;
-    border: 1px solid rgb(var(--teal) / 0.35);
+    border: 1px solid rgb(var(--border-strong));
     color: rgb(var(--ink));
-    background: rgb(var(--bg) / 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 16px 40px -18px rgb(0 0 0 / 0.6);
+    background: rgb(var(--panel));
     font-size: 13.5px;
     font-weight: 550;
     opacity: 0;
@@ -250,7 +239,7 @@
   }
   .toc-pill svg {
     flex-shrink: 0;
-    color: rgb(var(--teal));
+    color: rgb(var(--accent));
   }
   .toc-pill .current {
     overflow: hidden;
@@ -277,8 +266,7 @@
     overflow: visible;
   }
   .toc-sheet::backdrop {
-    background: rgb(0 0 0 / 0.5);
-    backdrop-filter: blur(2px);
+    background: rgb(43 26 35 / 0.55);
   }
   .toc-sheet[open] .panel {
     animation: sheet-up 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -288,21 +276,18 @@
     flex-direction: column;
     max-height: 75dvh;
     padding: 0.5rem 1rem calc(1rem + env(safe-area-inset-bottom));
-    border-radius: 20px 20px 0 0;
     border: 1px solid rgb(var(--border));
     border-bottom: 0;
     background: rgb(var(--bg));
-    box-shadow: 0 -20px 60px -30px rgb(0 0 0 / 0.8);
   }
   .sheet-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0.5rem 0.35rem 0.75rem;
-    font-size: 11px;
-    font-weight: 650;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font: 500 13px/1.4 var(--font-mono);
+    font-variation-settings: 'MONO' 1;
+    font-variation-settings: 'MONO' 1;
     color: rgb(var(--muted));
   }
   .close {
@@ -310,7 +295,6 @@
     place-items: center;
     width: 2rem;
     height: 2rem;
-    border-radius: 999px;
     color: rgb(var(--ink));
     background: rgb(var(--ink) / 0.06);
   }

@@ -1,12 +1,13 @@
 /**
  * Article covers, drawn as SVG.
  *
- * - public/covers/<slug>.svg     cards load it as an <img>; article pages inline it so the
- *                                global `.cover svg` rules (tailwind.css) make it react to hover.
+ * - public/covers/<slug>.svg     always inlined in the page (inlineCover in lib/posts.ts), so it
+ *                                follows the theme and reacts to hover (`.cover svg`, tailwind.css).
+ * - public/covers/dark/<slug>.svg  dark copy with fixed colors, for the <img> thumbnails.
  * - public/covers/og/<slug>.png  raster copy for social previews (they don't accept SVG).
  *
  * Hover conventions: <g class="hl hN"> groups light up together and show the caption .cN,
- * .wire paths flow, .glow elements get a halo, .dim elements fade, .bg is hidden when inlined.
+ * .wire paths flow, .dim elements fade, .bg is hidden when inlined.
  *
  * Run: node scripts/covers.mjs
  */
@@ -16,26 +17,39 @@ import sharp from 'sharp';
 
 const OUT = path.resolve('public/covers');
 const OG = path.join(OUT, 'og');
+const DARK = path.join(OUT, 'dark');
 
 // ---------------------------------------------------------------- palette & primitives
 
+// Every color is a CSS variable from tailwind.css, so inlined covers follow the theme.
+// The fallback is the light theme's value: it is what the PNG copies are drawn with.
+const token = (name, r, g, b) => `rgb(var(--${name}, ${r} ${g} ${b}))`;
+
 const C = {
-  teal: '#5eead4',
-  blue: '#60a5fa',
-  indigo: '#8b9cf9',
-  violet: '#a78bfa',
-  amber: '#fbbf24',
-  rose: '#fb7185',
-  green: '#4ade80',
-  ink: '#eef2f7',
-  text: '#d5dce7',
-  muted: '#8d9ab0',
-  dim: '#5d6a80',
-  panel: '#0b1222',
-  deep: '#0e1528',
+  teal: token('apricot-deep', 164, 74, 20),
+  blue: token('denim-deep', 43, 92, 124),
+  indigo: token('accent', 161, 44, 82),
+  violet: token('lilac-deep', 111, 73, 138),
+  amber: token('butter-deep', 122, 91, 0),
+  rose: token('accent', 161, 44, 82),
+  green: token('pistachio-deep', 82, 99, 24),
+  ink: token('ink', 53, 32, 43),
+  text: token('text', 78, 58, 68),
+  muted: token('muted', 118, 93, 104),
+  dim: token('muted', 118, 93, 104),
+  panel: token('bg', 250, 236, 231),
+  deep: token('panel', 255, 247, 243),
 };
-const MONO = "'JetBrains Mono Variable', 'JetBrains Mono', 'Cascadia Code', Consolas, monospace";
-const SANS = "'Inter Variable', Inter, 'Segoe UI', system-ui, sans-serif";
+// Boxes are filled with the pastel of their color, strokes and text use the deep one.
+const PASTEL = {
+  [C.teal]: token('apricot-tint', 246, 184, 143),
+  [C.blue]: token('denim-tint', 175, 200, 218),
+  [C.violet]: token('lilac-tint', 205, 182, 223),
+  [C.amber]: token('butter-tint', 242, 212, 121),
+  [C.green]: token('pistachio-tint', 196, 208, 143),
+};
+const MONO = "'Recursive Mono', 'Cascadia Code', Consolas, monospace";
+const SANS = "'Recursive Sans', 'Segoe UI', system-ui, sans-serif";
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const attrs = (o) =>
@@ -57,46 +71,48 @@ function text(x, y, s, { size = 14, fill = C.text, weight, mono, anchor, opacity
   })}>${esc(s)}</text>`;
 }
 
-function rect(x, y, w, h, { rx = 12, fill = '#ffffff', fo = 0.035, stroke = '#ffffff', so = 0.08, sw = 1, dash, filter } = {}) {
+function rect(x, y, w, h, { fill = C.ink, fo = 0.035, stroke = C.ink, so = 0.08, sw = 1, dash } = {}) {
+  if (PASTEL[fill]) {
+    fill = PASTEL[fill];
+    fo = Math.min(1, +(fo * 4).toFixed(2));
+  }
+  so = Math.min(1, +(so * 2).toFixed(2));
   return `<rect ${attrs({
     x,
     y,
     width: w,
     height: h,
-    rx,
     fill,
     'fill-opacity': fo,
     stroke,
     'stroke-opacity': stroke === 'none' ? undefined : so,
     'stroke-width': stroke === 'none' ? undefined : sw,
     'stroke-dasharray': dash,
-    filter,
   })}/>`;
 }
 
-/** A browser / editor window with traffic lights and a title. */
+/** An editor / browser window, reduced to a frame and a title. */
 function win(x, y, w, h, title = '') {
   return `<g>
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="16" fill="${C.panel}" stroke="#ffffff" stroke-opacity="0.1" filter="url(#@-soft)"/>
-    <path d="M${x} ${y + 16}a16 16 0 0 1 16-16h${w - 32}a16 16 0 0 1 16 16v20H${x}z" fill="#ffffff" fill-opacity="0.035"/>
-    <line x1="${x}" y1="${y + 36}" x2="${x + w}" y2="${y + 36}" stroke="#ffffff" stroke-opacity="0.08"/>
-    <circle cx="${x + 20}" cy="${y + 18}" r="5.5" fill="#ff5f57" fill-opacity="0.75"/>
-    <circle cx="${x + 38}" cy="${y + 18}" r="5.5" fill="#febc2e" fill-opacity="0.75"/>
-    <circle cx="${x + 56}" cy="${y + 18}" r="5.5" fill="#28c840" fill-opacity="0.75"/>
-    ${text(x + 76, y + 23, title, { size: 12.5, fill: C.muted, mono: true })}
+    <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.panel}" stroke="${C.ink}" stroke-opacity="0.45"/>
+    <line x1="${x}" y1="${y + 36}" x2="${x + w}" y2="${y + 36}" stroke="${C.ink}" stroke-opacity="0.2"/>
+    ${text(x + 18, y + 23, title, { size: 12.5, fill: C.muted, mono: true })}
   </g>`;
 }
 
-/** Rounded box tinted with a color, optional title and mono subtitle. */
-function box(x, y, w, h, color, { title, sub, fo = 0.1, so = 0.55, dash, size = 15, glow = true } = {}) {
+/** Opaque backing, so that wires stop at the edge of a box. */
+const back = (x, y, w, h) => rect(x, y, w, h, { fill: C.deep, fo: 1, stroke: 'none' });
+
+/** Box tinted with a color, optional title and mono subtitle. */
+function box(x, y, w, h, color, { title, sub, fo = 0.1, so = 0.55, dash, size = 15 } = {}) {
   const ty = sub ? y + h / 2 - 3 : y + h / 2 + 5;
-  return `<g${glow ? ' class="glow"' : ''}>${rect(x, y, w, h, { fill: color, fo, stroke: color, so, dash })}${
+  return `<g>${back(x, y, w, h)}${rect(x, y, w, h, { fill: color, fo, stroke: color, so, dash })}${
     title ? text(x + w / 2, ty, title, { size, fill: C.ink, weight: 600, anchor: 'middle' }) : ''
-  }${sub ? text(x + w / 2, ty + 19, sub, { size: 12, fill: C.muted, mono: true, anchor: 'middle' }) : ''}</g>`;
+  }${sub ? text(x + w / 2, ty + 19, sub, { size: 12, fill: C.text, mono: true, anchor: 'middle' }) : ''}</g>`;
 }
 
 const pill = (x, y, w, label, color, { h = 28, size = 12.5, fo = 0.12, mono = true, ink = C.ink } = {}) =>
-  `<g class="glow">${rect(x, y, w, h, { rx: h / 2, fill: color, fo, stroke: color, so: 0.6 })}${text(x + w / 2, y + h / 2 + size / 2.8, label, {
+  `<g>${back(x, y, w, h)}${rect(x, y, w, h, { fill: color, fo, stroke: color, so: 0.6 })}${text(x + w / 2, y + h / 2 + size / 2.8, label, {
     size,
     fill: ink,
     mono,
@@ -108,7 +124,7 @@ const wire = (d, color, w = 2) =>
   `<path class="wire" d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-dasharray="3 6" stroke-linecap="round"/>`;
 const dot = (x, y, color, r = 4) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
 const skel = (x, y, w, { fill = C.text, o = 0.5, h = 8 } = {}) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${fill}" fill-opacity="${o}"/>`;
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" fill-opacity="${o}"/>`;
 const hl = (i, color, ...parts) => `<g class="hl h${i}" color="${color}">${parts.join('')}</g>`;
 const dim = (...parts) => `<g class="dim">${parts.join('')}</g>`;
 
@@ -127,7 +143,7 @@ function msg(x1, x2, y, label, color) {
 function cyl(cx, y, w, h, color, label, sub) {
   const rx = w / 2;
   const ry = 12;
-  return `<g class="glow">
+  return `<g>
     <path d="M${cx - rx} ${y} v${h} a${rx} ${ry} 0 0 0 ${w} 0 v${-h}" fill="${color}" fill-opacity="0.12" stroke="${color}" stroke-opacity="0.6"/>
     <path d="M${cx - rx} ${y + h * 0.45} a${rx} ${ry} 0 0 0 ${w} 0" fill="none" stroke="${color}" stroke-opacity="0.3"/>
     <ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="${color}" fill-opacity="0.28" stroke="${color}" stroke-opacity="0.7"/>
@@ -140,7 +156,7 @@ function cyl(cx, y, w, h, color, label, sub) {
 
 const TOKEN =
   /("[^"]*"|'[^']*')|(\/\/.*$)|\b(const|let|await|async|class|interface|for|of|return|resource|module|provider|import|export|type|from|query|def|SELECT|FROM|WHERE|AND|ORDER|BY|LIMIT|OFFSET|ILIKE|true|false)\b|\b(\d+(?:\.\d+)?)\b/g;
-const TOKEN_COLORS = ['#9ece6a', C.dim, C.violet, '#ff9e64'];
+const TOKEN_COLORS = [C.green, C.dim, C.rose, C.teal];
 
 function highlight(line) {
   let out = '';
@@ -174,35 +190,35 @@ function rng(seed) {
   };
 }
 
-/** City map clipped to a rect whose bottom corners are rounded (fits inside `win`). */
+/** City map clipped to a rect. */
 function cityMap(id, x, y, w, h, seed = 3) {
   const r = rng(seed);
   const x2 = x + w;
   const y2 = y + h;
-  let s = `<clipPath id="@-${id}"><path d="M${x} ${y}H${x2}V${y2 - 15}Q${x2} ${y2} ${x2 - 15} ${y2}H${x + 15}Q${x} ${y2} ${x} ${y2 - 15}Z"/></clipPath>`;
-  s += `<g clip-path="url(#@-${id})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#0c1322"/>`;
+  let s = `<clipPath id="@-${id}"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>`;
+  s += `<g clip-path="url(#@-${id})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${C.deep}"/>`;
   for (let i = 0; i < 4; i++) {
     const px = x + r() * w;
     const py = y + r() * h;
     const pw = 50 + r() * 90;
     const ph = 40 + r() * 70;
-    s += `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="10" fill="#14301f" fill-opacity="0.7" transform="rotate(${-8 + r() * 16} ${px} ${py})"/>`;
+    s += `<rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="${PASTEL[C.green]}" fill-opacity="0.6" transform="rotate(${-8 + r() * 16} ${px} ${py})"/>`;
   }
   for (let gx = x + 20; gx < x2; gx += 38 + r() * 18) {
-    s += `<line x1="${gx + (r() - 0.5) * 30}" y1="${y}" x2="${gx + (r() - 0.5) * 30}" y2="${y2}" stroke="#1d283c" stroke-width="1.5"/>`;
+    s += `<line x1="${gx + (r() - 0.5) * 30}" y1="${y}" x2="${gx + (r() - 0.5) * 30}" y2="${y2}" stroke="${C.ink}" stroke-opacity="0.13" stroke-width="1.5"/>`;
   }
   for (let gy = y + 20; gy < y2; gy += 34 + r() * 18) {
-    s += `<line x1="${x}" y1="${gy + (r() - 0.5) * 24}" x2="${x2}" y2="${gy + (r() - 0.5) * 24}" stroke="#1d283c" stroke-width="1.5"/>`;
+    s += `<line x1="${x}" y1="${gy + (r() - 0.5) * 24}" x2="${x2}" y2="${gy + (r() - 0.5) * 24}" stroke="${C.ink}" stroke-opacity="0.13" stroke-width="1.5"/>`;
   }
-  s += `<path d="M${x - 20} ${y + h * 0.78} C${x + w * 0.3} ${y + h * 0.55} ${x + w * 0.55} ${y + h * 0.95} ${x2 + 20} ${y + h * 0.42}" fill="none" stroke="#173356" stroke-width="22"/>`;
-  s += `<path d="M${x - 20} ${y + h * 0.78} C${x + w * 0.3} ${y + h * 0.55} ${x + w * 0.55} ${y + h * 0.95} ${x2 + 20} ${y + h * 0.42}" fill="none" stroke="#1e4270" stroke-width="8"/>`;
-  s += `<path d="M${x} ${y + h * 0.2} C${x + w * 0.4} ${y + h * 0.3} ${x + w * 0.6} ${y + h * 0.1} ${x2} ${y + h * 0.25}" fill="none" stroke="#2a3a57" stroke-width="4"/>`;
-  s += `<path d="M${x + w * 0.35} ${y} C${x + w * 0.4} ${y + h * 0.4} ${x + w * 0.3} ${y + h * 0.7} ${x + w * 0.42} ${y2}" fill="none" stroke="#2a3a57" stroke-width="4"/>`;
+  s += `<path d="M${x - 20} ${y + h * 0.78} C${x + w * 0.3} ${y + h * 0.55} ${x + w * 0.55} ${y + h * 0.95} ${x2 + 20} ${y + h * 0.42}" fill="none" stroke="${PASTEL[C.blue]}" stroke-width="22"/>`;
+  s += `<path d="M${x - 20} ${y + h * 0.78} C${x + w * 0.3} ${y + h * 0.55} ${x + w * 0.55} ${y + h * 0.95} ${x2 + 20} ${y + h * 0.42}" fill="none" stroke="${C.blue}" stroke-opacity="0.2" stroke-width="8"/>`;
+  s += `<path d="M${x} ${y + h * 0.2} C${x + w * 0.4} ${y + h * 0.3} ${x + w * 0.6} ${y + h * 0.1} ${x2} ${y + h * 0.25}" fill="none" stroke="${C.ink}" stroke-opacity="0.28" stroke-width="4"/>`;
+  s += `<path d="M${x + w * 0.35} ${y} C${x + w * 0.4} ${y + h * 0.4} ${x + w * 0.3} ${y + h * 0.7} ${x + w * 0.42} ${y2}" fill="none" stroke="${C.ink}" stroke-opacity="0.28" stroke-width="4"/>`;
   return s + '</g>';
 }
 
 const marker = (x, y, color, r = 6) =>
-  `<g class="glow"><circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="${color}" fill-opacity="0.2"/><circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="#0b1222" stroke-width="2"/></g>`;
+  `<g><circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="${color}" fill-opacity="0.2"/><circle cx="${x}" cy="${y}" r="${r}" fill="${color}" stroke="${C.panel}" stroke-width="2"/></g>`;
 
 // ---------------------------------------------------------------- frame
 
@@ -216,29 +232,7 @@ function frame(id, body, captions) {
     })
     .join('\n  ');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 600" width="1200" height="600" font-family="${SANS}">
-  <defs>
-    <linearGradient id="@-grad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="${C.teal}"/><stop offset="0.45" stop-color="${C.blue}"/><stop offset="1" stop-color="${C.violet}"/>
-    </linearGradient>
-    <radialGradient id="@-glowA" cx="1" cy="0" r="0.75">
-      <stop offset="0" stop-color="${C.violet}" stop-opacity="0.28"/><stop offset="1" stop-color="${C.violet}" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="@-glowB" cx="0" cy="1" r="0.7">
-      <stop offset="0" stop-color="${C.teal}" stop-opacity="0.2"/><stop offset="1" stop-color="${C.teal}" stop-opacity="0"/>
-    </radialGradient>
-    <pattern id="@-dots" width="28" height="28" patternUnits="userSpaceOnUse">
-      <circle cx="1.5" cy="1.5" r="1.2" fill="#ffffff" fill-opacity="0.07"/>
-    </pattern>
-    <filter id="@-soft" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="24" stdDeviation="26" flood-color="#000" flood-opacity="0.55"/>
-    </filter>
-  </defs>
-  <g class="bg">
-    <rect width="1200" height="600" fill="#070b14"/>
-    <rect width="1200" height="600" fill="url(#@-dots)"/>
-    <rect width="1200" height="600" fill="url(#@-glowA)"/>
-    <rect width="1200" height="600" fill="url(#@-glowB)"/>
-  </g>
+  <rect class="bg" width="1200" height="600" fill="${C.deep}"/>
   ${body.join('\n  ')}
   ${caps}
 </svg>
@@ -251,9 +245,9 @@ const covers = {};
 
 covers['asg-fargate'] = () => {
   const az = (y, name) =>
-    rect(560, y, 530, 205, { rx: 18, fo: 0.02, stroke: C.muted, so: 0.35, dash: '5 6' }) +
+    rect(560, y, 530, 205, { fo: 0.02, stroke: C.muted, so: 0.35, dash: '5 6' }) +
     text(1072, y + 28, name, { size: 12.5, fill: C.muted, mono: true, anchor: 'end' });
-  const task = (x, y) => box(x, y, 90, 70, C.blue, { title: 'task', sub: 'app:v42', size: 14, glow: false });
+  const task = (x, y) => box(x, y, 90, 70, C.blue, { title: 'task', sub: 'app:v42', size: 14 });
   const ghost = (x, y) => box(x, y, 90, 70, C.amber, { title: '+1', sub: 'scaling', fo: 0.06, dash: '4 5' });
   return frame(
     'asg',
@@ -318,14 +312,14 @@ covers['aws-cost-optimization'] = () => {
       size: 12,
       fill: C.muted,
       mono: true,
-    })}${rect(1030, y + 15, 46, 22, { rx: 11, fill: C.dim, fo: 0.5, stroke: 'none' })}<circle cx="1042" cy="${y + 26}" r="8" fill="${C.muted}"/>`;
+    })}${rect(1030, y + 15, 46, 22, { fill: C.dim, fo: 0.5, stroke: 'none' })}<circle cx="1042" cy="${y + 26}" r="8" fill="${C.muted}"/>`;
   });
   const bars = Array.from({ length: 24 }, (_, h) => {
     const x = 125 + h * 40;
     const day = h >= 7 && h < 20;
     const after = day ? 70 : 12;
-    return `${rect(x, 445, 28, 70, { rx: 5, fill: 'none', stroke: C.muted, so: 0.3, dash: '3 3' })}${rect(x, 515 - after, 28, after, {
-      rx: 5,
+    return `${rect(x, 445, 28, 70, { fill: 'none', stroke: C.muted, so: 0.3, dash: '3 3' })}${rect(x, 515 - after, 28, after, {
+     
       fill: C.green,
       fo: 0.55,
       stroke: 'none',
@@ -349,7 +343,7 @@ covers['aws-cost-optimization'] = () => {
       hl(
         2,
         C.blue,
-        `<g class="glow">${win(390, 80, 340, 300, 'resource_handler.py')}</g>`,
+        `<g>${win(390, 80, 340, 300, 'resource_handler.py')}</g>`,
         pill(660, 87, 60, 'λ', C.blue, { h: 22, size: 13 }),
         ...code(408, 140, [
           '@dataclass(frozen=True)',
@@ -369,7 +363,7 @@ covers['aws-cost-optimization'] = () => {
       hl(
         4,
         C.green,
-        rect(100, 415, 1000, 120, { rx: 16, fo: 0.02 }),
+        rect(100, 415, 1000, 120, { fo: 0.02 }),
         text(125, 436, 'hourly cost · one weekday', { size: 12, fill: C.muted, mono: true }),
         pill(1010, 420, 70, '−55%', C.green, { h: 22, size: 12 }),
         ...bars,
@@ -404,14 +398,14 @@ covers['enhancing-component-performance'] = () => {
       [340, 260, 340, 310],
       [340, 260, 450, 310],
     ]
-      .map(([a, b, c, d]) => `<line x1="${a + dx}" y1="${b}" x2="${c + dx}" y2="${d}" stroke="#ffffff" stroke-opacity="0.15"/>`)
+      .map(([a, b, c, d]) => `<line x1="${a + dx}" y1="${b}" x2="${c + dx}" y2="${d}" stroke="${C.ink}" stroke-opacity="0.15"/>`)
       .join('');
   const tree = (dx) =>
     edges(dx) +
     nodes
-      .map(([n, x, y, w]) => rect(x + dx, y, w, 40, { rx: 10, fo: 0.04, so: 0.12 }) + text(x + dx + w / 2, y + 25, n, { size: 14, fill: C.ink, anchor: 'middle' }))
+      .map(([n, x, y, w]) => rect(x + dx, y, w, 40, { fo: 0.04, so: 0.12 }) + text(x + dx + w / 2, y + 25, n, { size: 14, fill: C.ink, anchor: 'middle' }))
       .join('');
-  const rerender = nodes.map(([, x, y, w]) => rect(x, y, w, 40, { rx: 10, fill: C.amber, fo: 0.16, stroke: C.amber, so: 0.8 })).join('');
+  const rerender = nodes.map(([, x, y, w]) => rect(x, y, w, 40, { fill: C.amber, fo: 0.09, stroke: C.amber, so: 0.8 })).join('');
   const memo = [nodes[1], nodes[3], nodes[4], nodes[5], nodes[6]].map(([, x, y, w]) => pill(x + w - 34, y - 11, 46, 'memo', C.teal, { h: 18, size: 10.5 })).join('');
   return frame(
     'perf',
@@ -422,7 +416,7 @@ covers['enhancing-component-performance'] = () => {
       hl(
         1,
         C.amber,
-        `<g class="glow">${rerender}</g>`,
+        `<g>${rerender}</g>`,
         pill(150, 140, 110, 'setCount', C.amber, { h: 22, size: 11.5 }),
         text(115, 400, '7 components re-render', { size: 14, fill: C.amber, mono: true }),
       ),
@@ -432,7 +426,7 @@ covers['enhancing-component-performance'] = () => {
         C.violet,
         pill(640, 135, 100, 'count()', C.violet, { h: 30, size: 13 }),
         wire('M740 150 C760 150 760 160 760 200 L760 290 Q760 300 770 300 L850 300 Q860 300 860 310', C.violet),
-        `<g class="glow">${rect(830, 318, 60, 24, { rx: 6, fill: C.violet, fo: 0.35, stroke: C.violet, so: 0.9 })}</g>`,
+        `<g>${rect(830, 318, 60, 24, { fill: C.violet, fo: 0.35, stroke: C.violet, so: 0.9 })}</g>`,
         text(635, 400, '1 text node updates', { size: 14, fill: C.violet, mono: true }),
         ...code(635, 445, ['const [count, setCount] = createSignal(0)', '<span>{count()}</span> // only this'], { size: 12.5 }),
       ),
@@ -453,22 +447,22 @@ covers['exploring-aws-services'] = () =>
       hl(
         1,
         C.teal,
-        rect(100, 60, 1000, 470, { rx: 22, fill: C.teal, fo: 0.02, stroke: C.teal, so: 0.4, dash: '6 6' }),
+        rect(100, 60, 1000, 470, { fill: C.teal, fo: 0.02, stroke: C.teal, so: 0.4, dash: '6 6' }),
         text(120, 88, 'Region · eu-west-1', { size: 13, fill: C.teal, mono: true }),
-        rect(255, 135, 405, 360, { rx: 16, fill: 'none', stroke: C.teal, so: 0.45, dash: '4 6' }),
-        rect(670, 135, 395, 360, { rx: 16, fill: 'none', stroke: C.teal, so: 0.45, dash: '4 6' }),
+        rect(255, 135, 405, 360, { fill: 'none', stroke: C.teal, so: 0.45, dash: '4 6' }),
+        rect(670, 135, 395, 360, { fill: 'none', stroke: C.teal, so: 0.45, dash: '4 6' }),
         text(645, 157, 'eu-west-1a', { size: 11.5, fill: C.teal, mono: true, anchor: 'end' }),
         text(1050, 157, 'eu-west-1b', { size: 11.5, fill: C.teal, mono: true, anchor: 'end' }),
       ),
       hl(
         2,
         C.blue,
-        rect(240, 100, 840, 410, { rx: 18, fill: C.blue, fo: 0.03, stroke: C.blue, so: 0.5 }),
+        rect(240, 100, 840, 410, { fill: C.blue, fo: 0.03, stroke: C.blue, so: 0.5 }),
         text(258, 124, 'VPC 10.0.0.0/16', { size: 13, fill: C.blue, mono: true }),
-        rect(270, 170, 375, 90, { rx: 12, fill: C.blue, fo: 0.05, stroke: C.blue, so: 0.3 }),
-        rect(685, 170, 365, 90, { rx: 12, fill: C.blue, fo: 0.05, stroke: C.blue, so: 0.3 }),
-        rect(270, 275, 375, 205, { rx: 12, fill: C.blue, fo: 0.03, stroke: C.blue, so: 0.25 }),
-        rect(685, 275, 365, 205, { rx: 12, fill: C.blue, fo: 0.03, stroke: C.blue, so: 0.25 }),
+        rect(270, 170, 375, 90, { fill: C.blue, fo: 0.05, stroke: C.blue, so: 0.3 }),
+        rect(685, 170, 365, 90, { fill: C.blue, fo: 0.05, stroke: C.blue, so: 0.3 }),
+        rect(270, 275, 375, 205, { fill: C.blue, fo: 0.03, stroke: C.blue, so: 0.25 }),
+        rect(685, 275, 365, 205, { fill: C.blue, fo: 0.03, stroke: C.blue, so: 0.25 }),
         text(282, 187, 'public subnet', { size: 11, fill: C.muted, mono: true }),
         text(697, 187, 'public subnet', { size: 11, fill: C.muted, mono: true }),
         text(282, 292, 'private subnet', { size: 11, fill: C.muted, mono: true }),
@@ -478,7 +472,7 @@ covers['exploring-aws-services'] = () =>
       hl(
         3,
         C.amber,
-        rect(280, 296, 595, 76, { rx: 14, fill: 'none', stroke: C.amber, so: 0.6, dash: '5 5' }),
+        rect(280, 296, 595, 76, { fill: 'none', stroke: C.amber, so: 0.6, dash: '5 5' }),
         box(290, 300, 160, 64, C.amber, { title: 'EC2', sub: '+ EBS 30 GB' }),
         box(705, 300, 160, 64, C.amber, { title: 'EC2', sub: '+ EBS 30 GB' }),
         text(578, 337, 'Auto Scaling group', { size: 12, fill: C.amber, mono: true, anchor: 'middle' }),
@@ -515,7 +509,7 @@ covers['exploring-terraform'] = () => {
   const stepPill = (i, color) => pill(105 + i * 210, 455, 160, `$ terraform ${steps[i]}`, color, { h: 40, size: 13 });
   const arrows = steps
     .slice(1)
-    .map((_, i) => `<line x1="${265 + i * 210}" y1="475" x2="${315 + i * 210}" y2="475" stroke="#ffffff" stroke-opacity="0.18" stroke-dasharray="3 5"/>`)
+    .map((_, i) => `<line x1="${265 + i * 210}" y1="475" x2="${315 + i * 210}" y2="475" stroke="${C.ink}" stroke-opacity="0.18" stroke-dasharray="3 5"/>`)
     .join('');
   const res = [
     ['aws_instance.web', 't3.micro'],
@@ -530,7 +524,7 @@ covers['exploring-terraform'] = () => {
       hl(
         1,
         C.teal,
-        `<g class="glow">${win(90, 80, 390, 330, 'main.tf')}</g>`,
+        `<g>${win(90, 80, 390, 330, 'main.tf')}</g>`,
         ...code(110, 140, [
           'provider "aws" {',
           '  region = "eu-west-1"',
@@ -551,7 +545,7 @@ covers['exploring-terraform'] = () => {
         2,
         C.blue,
         wire('M480 180 H520', C.blue),
-        `<g class="glow">${win(520, 80, 300, 210, '$ terraform plan')}</g>`,
+        `<g>${win(520, 80, 300, 210, '$ terraform plan')}</g>`,
         ...code(540, 140, [
           { t: '+ aws_instance.web', c: C.green },
           { t: '+ aws_security_group.web', c: C.green },
@@ -567,7 +561,7 @@ covers['exploring-terraform'] = () => {
         3,
         C.violet,
         wire('M820 180 H860', C.violet),
-        rect(860, 80, 240, 330, { rx: 16, fill: C.violet, fo: 0.04, stroke: C.violet, so: 0.4 }),
+        rect(860, 80, 240, 330, { fill: C.violet, fo: 0.04, stroke: C.violet, so: 0.4 }),
         text(880, 106, 'AWS · eu-west-1', { size: 12.5, fill: C.violet, mono: true }),
         ...res.map(([t, s], i) => box(880, 122 + i * 66, 200, 54, C.violet, { title: t, sub: s, size: 13.5 })),
         stepPill(3, C.violet),
@@ -592,7 +586,7 @@ covers['exploring-terraform'] = () => {
 
 covers['graphql-and-alternatives'] = () => {
   const col = (x, title, sub, color) =>
-    rect(x, 70, 310, 455, { rx: 20, fill: color, fo: 0.04, stroke: color, so: 0.35 }) +
+    rect(x, 70, 310, 455, { fill: color, fo: 0.04, stroke: color, so: 0.35 }) +
     text(x + 24, 110, title, { size: 22, fill: color, weight: 700 }) +
     text(x + 24, 132, sub, { size: 12, fill: C.muted, mono: true });
   const client = (x, color) => box(x + 24, 155, 262, 46, color, { title: 'client', size: 14, fo: 0.08 });
@@ -612,7 +606,7 @@ covers['graphql-and-alternatives'] = () => {
         ...['GET /users/1', 'GET /users/1/posts', 'GET /posts/7/comments'].map(
           (e, i) => dot(rest + 36, 247 + i * 50, C.amber) + pill(rest + 56, 233 + i * 50, 230, e, C.amber, { h: 30, size: 12.5 }),
         ),
-        rect(rest + 24, 390, 262, 86, { rx: 12, fo: 0.03 }),
+        rect(rest + 24, 390, 262, 86, { fo: 0.03 }),
         skel(rest + 40, 406, 140),
         skel(rest + 40, 424, 200, { o: 0.15 }),
         skel(rest + 40, 442, 170, { o: 0.15 }),
@@ -656,14 +650,14 @@ covers['graphql-and-alternatives'] = () => {
 
 covers['just_show_a_spinner'] = () => {
   const spinner = (x, y, color) =>
-    `<g transform="translate(${x} ${y})"><circle r="11" fill="none" stroke="#ffffff" stroke-opacity="0.15" stroke-width="3"/><path d="M0 -11A11 11 0 0 1 11 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.9s" repeatCount="indefinite"/></path></g>`;
+    `<g transform="translate(${x} ${y})"><circle r="11" fill="none" stroke="${C.ink}" stroke-opacity="0.15" stroke-width="3"/><path d="M0 -11A11 11 0 0 1 11 0" fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="0.9s" repeatCount="indefinite"/></path></g>`;
   return frame(
     'spin',
     [
       hl(
         1,
         C.teal,
-        rect(90, 70, 1020, 200, { rx: 20, fill: C.teal, fo: 0.03, stroke: C.teal, so: 0.3 }),
+        rect(90, 70, 1020, 200, { fill: C.teal, fo: 0.03, stroke: C.teal, so: 0.3 }),
         text(115, 102, 'Just show a spinner', { size: 17, fill: C.teal, weight: 700 }),
         box(140, 155, 150, 56, C.teal, { title: 'Save', fo: 0.08 }),
         wire('M290 183 H420', C.teal),
@@ -678,7 +672,7 @@ covers['just_show_a_spinner'] = () => {
       hl(
         2,
         C.rose,
-        rect(90, 295, 1020, 235, { rx: 20, fill: C.rose, fo: 0.03, stroke: C.rose, so: 0.3 }),
+        rect(90, 295, 1020, 235, { fill: C.rose, fo: 0.03, stroke: C.rose, so: 0.3 }),
         text(115, 327, 'Optimistic update', { size: 17, fill: C.rose, weight: 700 }),
         box(140, 380, 150, 56, C.rose, { title: 'Save', fo: 0.08 }),
         wire('M290 408 H330', C.rose),
@@ -704,7 +698,7 @@ covers['just_show_a_spinner'] = () => {
 
 covers['navigating_serverless_microservices_landscape'] = () => {
   const col = (x, title, sub, color) =>
-    rect(x, 70, 310, 455, { rx: 20, fill: color, fo: 0.04, stroke: color, so: 0.35 }) +
+    rect(x, 70, 310, 455, { fill: color, fo: 0.04, stroke: color, so: 0.35 }) +
     text(x + 24, 110, title, { size: 22, fill: color, weight: 700 }) +
     text(x + 24, 132, sub, { size: 12, fill: C.muted, mono: true });
   const note = (x, s) => text(x + 24, 505, s, { size: 12, fill: C.muted, mono: true });
@@ -742,7 +736,7 @@ covers['navigating_serverless_microservices_landscape'] = () => {
         col(m, 'Monolith', 'one app, one database', C.teal),
         box(m + 40, 160, 230, 210, C.teal, { fo: 0.07 }),
         text(m + 60, 186, 'app', { size: 14, fill: C.ink, weight: 600, mono: true }),
-        ...['auth', 'orders', 'billing', 'catalog'].map((s, i) => rect(m + 60, 200 + i * 40, 190, 30, { rx: 8, fill: C.teal, fo: 0.12, stroke: 'none' }) + text(m + 76, 220 + i * 40, s, { size: 12.5, fill: C.text, mono: true })),
+        ...['auth', 'orders', 'billing', 'catalog'].map((s, i) => rect(m + 60, 200 + i * 40, 190, 30, { fill: C.teal, fo: 0.12, stroke: 'none' }) + text(m + 76, 220 + i * 40, s, { size: 12.5, fill: C.text, mono: true })),
         wire(`M${m + 155} 370 V398`, C.teal),
         cyl(m + 155, 410, 120, 40, C.teal, 'Postgres'),
         note(m, 'one deploy · one bill · one repo'),
@@ -766,7 +760,7 @@ covers['navigating_serverless_microservices_landscape'] = () => {
         ...['DynamoDB', 'S3', 'SQS'].map((s, i) => wire(`M${sl + 218} 318 L${sl + 64 + i * 90} 395`, C.violet, 1.6) + pill(sl + 24 + i * 90, 395, 80, s, C.violet, { h: 28, size: 11.5, fo: 0.06 })),
         text(sl + 24, 462, 'cost', { size: 11, fill: C.muted, mono: true }),
         `<polyline points="${sl + 60},480 ${sl + 120},477 ${sl + 170},471 ${sl + 215},462 ${sl + 255},450 ${sl + 285},436" fill="none" stroke="${C.violet}" stroke-width="2.2"/>`,
-        `<line x1="${sl + 60}" y1="482" x2="${sl + 286}" y2="482" stroke="#ffffff" stroke-opacity="0.15"/>`,
+        `<line x1="${sl + 60}" y1="482" x2="${sl + 286}" y2="482" stroke="${C.ink}" stroke-opacity="0.15"/>`,
         note(sl, 'pay per call · lock-in'),
       ),
     ],
@@ -781,8 +775,8 @@ covers['navigating_serverless_microservices_landscape'] = () => {
 
 covers['nuxt-auth'] = () => {
   const life = (x, label, sub) =>
-    box(x - 100, 75, 200, 46, C.muted, { title: label, sub, size: 14, fo: 0.06, so: 0.3, glow: false }) +
-    `<line x1="${x}" y1="121" x2="${x}" y2="525" stroke="#ffffff" stroke-opacity="0.14" stroke-dasharray="4 6"/>`;
+    box(x - 100, 75, 200, 46, C.muted, { title: label, sub, size: 14, fo: 0.06, so: 0.3 }) +
+    `<line x1="${x}" y1="121" x2="${x}" y2="525" stroke="${C.ink}" stroke-opacity="0.14" stroke-dasharray="4 6"/>`;
   const B = 260;
   const S = 600;
   const K = 940;
@@ -831,7 +825,7 @@ covers['nuxt-search-pagination'] = () => {
       dim(
         ...rows.map(
           (r, i) =>
-            rect(115, 190 + i * 46, 470, 38, { rx: 10, fo: 0.03 }) +
+            rect(115, 190 + i * 46, 470, 38, { fo: 0.03 }) +
             text(135, 214 + i * 46, r, { size: 14, fill: C.ink }) +
             pill(505, 197 + i * 46, 60, 'read', C.muted, { h: 22, size: 11, fo: 0.08, ink: C.text }),
         ),
@@ -844,7 +838,7 @@ covers['nuxt-search-pagination'] = () => {
       hl(
         1,
         C.teal,
-        `<g class="glow">${rect(115, 125, 220, 40, { fill: C.teal, fo: 0.08, stroke: C.teal, so: 0.6 })}</g>`,
+        `<g>${rect(115, 125, 220, 40, { fill: C.teal, fo: 0.08, stroke: C.teal, so: 0.6 })}</g>`,
         `<circle cx="138" cy="143" r="7" fill="none" stroke="${C.teal}" stroke-width="2"/><path d="m143 148 5 5" stroke="${C.teal}" stroke-width="2" stroke-linecap="round"/>`,
         text(158, 150, 'dune', { size: 15, fill: C.ink }),
         codeLine(670, 152, "  q: z.string().optional(),", 12.5),
@@ -853,7 +847,7 @@ covers['nuxt-search-pagination'] = () => {
       hl(
         2,
         C.blue,
-        `<g class="glow">${rect(350, 125, 130, 40, { fill: C.blue, fo: 0.1, stroke: C.blue, so: 0.6 })}</g>`,
+        `<g>${rect(350, 125, 130, 40, { fill: C.blue, fo: 0.1, stroke: C.blue, so: 0.6 })}</g>`,
         text(368, 150, 'read', { size: 14, fill: C.ink }),
         text(462, 150, '▾', { size: 13, fill: C.muted, anchor: 'end' }),
         codeLine(670, 174, "  status: z.enum(['read', 'todo']),", 12.5),
@@ -864,13 +858,13 @@ covers['nuxt-search-pagination'] = () => {
         C.violet,
         ...[1, 2, 3, 4, 5].map((p) =>
           p === 2
-            ? `<g class="glow">${rect(115 + (p - 1) * 44, 440, 36, 36, { rx: 10, fill: C.violet, fo: 0.2, stroke: C.violet, so: 0.8 })}${text(133 + (p - 1) * 44, 463, '2', {
+            ? `<g>${rect(115 + (p - 1) * 44, 440, 36, 36, { fill: C.violet, fo: 0.2, stroke: C.violet, so: 0.8 })}${text(133 + (p - 1) * 44, 463, '2', {
                 size: 14,
                 fill: C.ink,
                 weight: 600,
                 anchor: 'middle',
               })}</g>`
-            : rect(115 + (p - 1) * 44, 440, 36, 36, { rx: 10 }) + text(133 + (p - 1) * 44, 463, String(p), { size: 14, fill: C.muted, anchor: 'middle' }),
+            : rect(115 + (p - 1) * 44, 440, 36, 36, {}) + text(133 + (p - 1) * 44, 463, String(p), { size: 14, fill: C.muted, anchor: 'middle' }),
         ),
         text(585, 463, 'page 2 of 5 · 48 results', { size: 12, fill: C.muted, mono: true, anchor: 'end' }),
         codeLine(670, 196, '  page: z.coerce.number().default(1),', 12.5),
@@ -968,7 +962,7 @@ covers['simple-web-gis-app'] = () =>
         2,
         C.blue,
         wire('M285 270 H350', C.blue),
-        `<g class="glow">${win(350, 150, 270, 240, 'GET /api/cities/')}</g>`,
+        `<g>${win(350, 150, 270, 240, 'GET /api/cities/')}</g>`,
         ...code(368, 210, ['{ "type": "Feature",', '  "geometry": {', '    "type": "Point",', '    "coordinates":', '      [2.35, 48.85] },', '  "properties": {', '    "name": "Paris" } }'], { size: 12, lh: 22 }),
         wire('M620 270 H660', C.blue),
       ),
@@ -1008,14 +1002,14 @@ covers['web-gis-app-part-1-back'] = () => {
         box(580, 80, 520, 190, C.teal, { fo: 0.05 }),
         text(600, 106, 'PostGIS · cities_city', { size: 12.5, fill: C.teal, mono: true }),
         ...['id', 'name', 'location (geometry)'].map((h, i) => text([600, 650, 790][i], 138, h, { size: 12, fill: C.muted, mono: true })),
-        `<line x1="596" y1="148" x2="1084" y2="148" stroke="#ffffff" stroke-opacity="0.12"/>`,
+        `<line x1="596" y1="148" x2="1084" y2="148" stroke="${C.ink}" stroke-opacity="0.12"/>`,
         ...table.flatMap((row, r) => row.map((c, i) => text([600, 650, 790][i], 176 + r * 32, c, { size: 13, fill: i === 2 ? C.teal : C.ink, mono: true }))),
       ),
       hl(
         3,
         C.blue,
         wire('M640 270 C640 288 420 282 420 300', C.blue),
-        `<g class="glow">${win(90, 300, 490, 230, 'models.py · serializers.py')}</g>`,
+        `<g>${win(90, 300, 490, 230, 'models.py · serializers.py')}</g>`,
         ...code(110, 360, [
           'class City(models.Model):',
           '    name = models.CharField(max_length=100)',
@@ -1031,7 +1025,7 @@ covers['web-gis-app-part-1-back'] = () => {
         4,
         C.violet,
         wire('M580 415 H620', C.violet),
-        `<g class="glow">${win(620, 300, 480, 230, 'GET /api/cities/')}</g>`,
+        `<g>${win(620, 300, 480, 230, 'GET /api/cities/')}</g>`,
         ...code(640, 360, [
           '{',
           '  "type": "FeatureCollection",',
@@ -1063,7 +1057,7 @@ covers['web-gis-app-part-2-front'] = () => {
   const P = (px, py) => [mx + px * mw, my + py * mh];
   const [popX, popY] = P(0.55, 0.42);
   const layerRow = (y, name, type, color) =>
-    `${rect(862, y, 18, 18, { rx: 5, fill: color, fo: 0.5, stroke: color, so: 0.9 })}<path d="M866 ${y + 9} l4 4 l7 -8" fill="none" stroke="#0b1222" stroke-width="2"/>${text(
+    `${rect(862, y, 18, 18, { fill: color, fo: 0.5, stroke: color, so: 0.9 })}<path d="M866 ${y + 9} l4 4 l7 -8" fill="none" stroke="${C.panel}" stroke-width="2"/>${text(
       892,
       y + 9,
       name,
@@ -1074,7 +1068,7 @@ covers['web-gis-app-part-2-front'] = () => {
     [
       win(90, 60, 720, 470, 'localhost:4200 · OpenLayers'),
       dim(cityMap('map', mx, my, mw, mh, 11)),
-      rect(840, 60, 260, 470, { rx: 18, fill: C.panel, fo: 1, stroke: '#ffffff', so: 0.1 }),
+      rect(840, 60, 260, 470, { fill: C.panel, fo: 1, stroke: C.ink, so: 0.1 }),
       text(862, 92, 'Layers', { size: 16, fill: C.ink, weight: 700 }),
       dim(layerRow(312, 'OSM tiles', 'XYZ', C.muted)),
       hl(
@@ -1093,7 +1087,7 @@ covers['web-gis-app-part-2-front'] = () => {
         2,
         C.blue,
         marker(popX, popY, C.blue, 7),
-        `<g class="glow">${rect(popX - 85, popY - 84, 170, 62, { rx: 12, fill: C.deep, fo: 1, stroke: C.blue, so: 0.8 })}<path d="M${popX - 8} ${popY - 22.5} L${popX} ${popY - 12} L${popX + 8} ${popY - 22.5}" fill="${C.deep}" stroke="${C.blue}" stroke-opacity="0.8"/></g>`,
+        `<g>${rect(popX - 85, popY - 84, 170, 62, { fill: C.deep, fo: 1, stroke: C.blue, so: 0.8 })}<path d="M${popX - 8} ${popY - 22.5} L${popX} ${popY - 12} L${popX + 8} ${popY - 22.5}" fill="${C.deep}" stroke="${C.blue}" stroke-opacity="0.8"/></g>`,
         text(popX - 70, popY - 58, 'Paris', { size: 15, fill: C.ink, weight: 700 }),
         text(popX - 70, popY - 36, 'pop. 2.1M', { size: 12, fill: C.muted, mono: true }),
         layerRow(168, 'Popup', 'ol/Overlay', C.blue),
@@ -1101,7 +1095,7 @@ covers['web-gis-app-part-2-front'] = () => {
       hl(
         4,
         C.amber,
-        `<g class="glow">${rect(110, 120, 34, 66, { rx: 9, fill: C.deep, fo: 0.95, stroke: C.amber, so: 0.7 })}</g>`,
+        `<g>${rect(110, 120, 34, 66, { fill: C.deep, fo: 0.95, stroke: C.amber, so: 0.7 })}</g>`,
         text(127, 146, '+', { size: 18, fill: C.ink, anchor: 'middle', weight: 600 }),
         text(127, 176, '−', { size: 18, fill: C.ink, anchor: 'middle', weight: 600 }),
         `<path d="M112 505 V511 H212 V505 M162 511 V507" fill="none" stroke="${C.amber}" stroke-width="2"/>`,
@@ -1121,9 +1115,95 @@ covers['web-gis-app-part-2-front'] = () => {
   );
 };
 
+covers['queryparams'] = () => {
+  // every token has a fixed x so wires line up whatever the font
+  const token = (x, s, color) => text(x, 96, s, { size: 15, fill: color, weight: 600, mono: true });
+  const amp = (x) => text(x, 96, '&', { size: 15, fill: C.muted, mono: true });
+  const row = (y, color, w1, w2, fo = 0.035) =>
+    rect(190, y, 496, 58, color === C.violet ? { fill: color, fo, stroke: color, so: 0.5 } : {}) +
+    rect(204, y + 12, 26, 34, { fill: color, fo: 0.25, stroke: 'none' }) +
+    skel(246, y + 17, w1, { h: 10, o: 0.75 }) +
+    skel(246, y + 35, w2, { fill: C.muted });
+  const tab = (x, label) => rect(x, 172, 78, 40) + text(x + 39, 197, label, { fill: C.muted, weight: 600, anchor: 'middle' });
+  const page = (x, n) => rect(x, 458, 36, 36) + text(x + 18, 481, n, { fill: C.muted, weight: 600, anchor: 'middle' });
+  return frame(
+    'qp',
+    [
+      win(150, 60, 900, 470),
+      dim(
+        text(336, 96, '/books?', { size: 15, fill: C.muted, mono: true }),
+        amp(466),
+        amp(588),
+        amp(664),
+        row(236, C.teal, 190, 120),
+        row(372, C.blue, 170, 100),
+        page(466, '1'),
+        page(578, '3'),
+      ),
+      hl(
+        1,
+        C.teal,
+        token(404, 'q=dune', C.teal),
+        wire('M431 110 C431 140 300 140 300 172', C.teal),
+        dot(431, 110, C.teal),
+        box(190, 172, 230, 40, C.teal),
+        `<circle cx="213" cy="190" r="7" fill="none" stroke="${C.teal}" stroke-width="2"/><path d="m218 195 5 5" stroke="${C.teal}" stroke-width="2"/>`,
+        text(234, 197, 'dune', { size: 16, fill: C.ink }),
+      ),
+      hl(
+        2,
+        C.blue,
+        token(480, 'status=read', C.blue),
+        wire('M529 110 C529 140 563 140 563 172', C.blue),
+        dot(529, 110, C.blue),
+        tab(440, 'All'),
+        box(524, 172, 78, 40, C.blue, { title: 'Read', size: 14, fo: 0.16 }),
+        tab(608, 'To read'),
+      ),
+      hl(
+        3,
+        C.amber,
+        token(602, 'page=2', C.amber),
+        wire('M629 110 C629 140 704 140 704 180 V512 H540 V496', C.amber),
+        dot(629, 110, C.amber),
+        box(522, 458, 36, 36, C.amber, { title: '2', size: 14, fo: 0.2 }),
+      ),
+      hl(
+        4,
+        C.violet,
+        token(678, 'book=42', C.violet),
+        wire('M710 110 C710 140 820 140 820 182', C.violet),
+        dot(710, 110, C.violet),
+        row(304, C.violet, 230, 140, 0.1),
+        box(722, 182, 290, 312, C.violet, { fo: 0.08 }),
+        rect(744, 206, 74, 100, { fill: C.violet, fo: 0.25, stroke: 'none' }),
+        skel(834, 212, 150, { fill: C.ink, o: 0.85, h: 12 }),
+        skel(834, 234, 96, { fill: C.muted, o: 0.6, h: 9 }),
+        pill(834, 258, 64, 'Read', C.blue, { h: 22, size: 11 }),
+        ...[246, 226, 236, 150].map((w, i) => skel(744, 330 + i * 18, w, { fill: C.muted, o: 0.4 })),
+        text(744, 466, '// opened from ?book=42', { size: 12.5, fill: C.violet, mono: true }),
+      ),
+    ],
+    [
+      'every piece of UI state lives in the URL: shareable, bookmarkable, back-button friendly',
+      ['q=dune → the search field is filled on load', C.teal],
+      ['status=read → the right filter tab is selected', C.blue],
+      ['page=2 → a shared link lands on the same page', C.amber],
+      ['book=42 → even the open detail panel survives a reload', C.violet],
+    ],
+  );
+};
+
 // ---------------------------------------------------------------- write files
 
 fs.mkdirSync(OG, { recursive: true });
+fs.mkdirSync(DARK, { recursive: true });
+
+// Dark theme values, read from the stylesheet so there is a single source.
+const darkBlock = fs.readFileSync('src/assets/styles/tailwind.css', 'utf-8').match(/^\.dark \{([\s\S]*?)^\}/m)[1];
+const darkVars = Object.fromEntries([...darkBlock.matchAll(/--([\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]));
+const darkValue = (name) => darkVars[name].replace(/^var\(--([\w-]+)\)$/, (_, ref) => darkVars[ref]);
+const VAR = /var\(--([\w-]+), ([^)]+)\)/g;
 
 const only = process.argv.slice(2);
 for (const [slug, draw] of Object.entries(covers)) {
@@ -1131,9 +1211,13 @@ for (const [slug, draw] of Object.entries(covers)) {
   fs.writeFileSync(path.join(OUT, `${slug}.svg`), draw());
 }
 
-// Raster copies of every cover (hand-made ones included) for social previews.
+// Dark copies for thumbnails, raster ones for social previews.
 for (const file of fs.readdirSync(OUT).filter((f) => f.endsWith('.svg'))) {
-  await sharp(path.join(OUT, file)).resize(1200, 600).png({ compressionLevel: 9 }).toFile(path.join(OG, file.replace(/\.svg$/, '.png')));
+  const source = fs.readFileSync(path.join(OUT, file), 'utf-8');
+  fs.writeFileSync(path.join(DARK, file), source.replace(VAR, (_, name) => darkValue(name)));
+  // sharp doesn't know CSS variables: resolve them to their fallback
+  const svg = source.replace(VAR, (_, name, rgb) => rgb.split(' ').join(', '));
+  await sharp(Buffer.from(svg)).resize(1200, 600).png({ compressionLevel: 9 }).toFile(path.join(OG, file.replace(/\.svg$/, '.png')));
 }
 
 console.log(`covers: ${Object.keys(covers).length} generated, PNGs in ${path.relative(process.cwd(), OG)}`);

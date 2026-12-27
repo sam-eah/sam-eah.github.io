@@ -3,43 +3,28 @@ import Layout from '../layouts/layout.astro';
 import { Content } from '../content/other/technos.md';
 import Mission from '~/components/Mission.svelte';
 import ExperienceMap from '~/components/ExperienceMap.astro';
+import GithubActivity from '~/components/GithubActivity.astro';
+import CvViewer from '~/components/CvViewer.astro';
 
 const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
 ---
 
 <Layout title="About" description="Samy Echarif, lead full-stack developer: experience, missions and the tools I work with.">
   <section class="mx-auto max-w-4xl px-5 pt-8 sm:px-8 sm:pt-16 md:pt-20">
-    <!--
-      Mobile: "About" on top, then a small avatar beside the title, then the links.
-      sm and up: a large avatar on the left of the three stacked rows.
-    -->
-    <div class="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 sm:gap-x-8 sm:gap-y-0">
-      <span
-        class="rise row-start-2 grid shrink-0 place-items-center self-center rounded-full p-[2px] sm:row-span-3 sm:row-start-1 sm:p-[3px]"
-        style="background: var(--grad)"
-      >
-        <img src="/android-chrome-192x192.png" alt="" width="112" height="112" class="h-16 w-16 rounded-full bg-bg sm:h-28 sm:w-28" />
-      </span>
-      <span class="eyebrow rise col-span-2 justify-self-start sm:col-span-1 sm:col-start-2 sm:self-end" style="--i:1">About</span>
-      <h1
-        class="rise col-start-2 row-start-2 text-[1.65rem] font-bold leading-[1.15] tracking-tight text-ink text-balance sm:mt-4 sm:text-4xl md:text-5xl"
-        style="--i:2"
-      >
-        Samy Echarif, <span class="accent">lead full&#8209;stack developer</span>
-      </h1>
-      <div class="rise col-span-2 flex flex-wrap gap-2 sm:col-span-1 sm:col-start-2 sm:mt-5 sm:self-start" style="--i:3">
-        <a class="chip" href={CV_PDF} target="_blank" rel="noopener">Download CV (PDF)</a>
-        <a class="chip" href="https://github.com/sam-eah" target="_blank" rel="noopener">GitHub</a>
-      </div>
-    </div>
+    <h1 class="mb-6 text-3xl font-bold leading-[1.15] tracking-tight text-ink text-balance sm:text-4xl md:text-5xl">
+      Samy Echarif, lead full&#8209;stack developer
+    </h1>
+    <CvViewer href={CV_PDF}>
+      I build web apps, lead teams and run cloud infrastructure. So far, from Paris to Antananarivo.
+    </CvViewer>
 
-    <h2 class="mb-5 mt-16 text-sm font-semibold uppercase tracking-[0.14em] text-muted">Where I’ve worked</h2>
+    <h2 class="mb-5 mt-16 section-title">Where I’ve worked</h2>
     <!-- The map sticks while the Experience section scrolls over it. -->
     <div class="xp-zone">
       <ExperienceMap />
 
       <div class="xp-over">
-    <h2 class="mb-5 mt-16 text-sm font-semibold uppercase tracking-[0.14em] text-muted">Experience</h2>
+    <h2 class="mb-5 mt-16 section-title">Experience</h2>
     <div class="career">
       <Mission
         position='Devops Engineer'
@@ -273,7 +258,9 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
       </div>
     </div>
 
-    <div class="post-body prose mt-16 max-w-none dark:prose-invert">
+    <GithubActivity />
+
+    <div class="post-body prose mt-16 max-w-none">
       <Content />
     </div>
   </section>
@@ -305,11 +292,11 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
    * With JS (.proportional) the axis is time-scaled: each bar sits exactly at
    * its dates (--per-month px per month); a mission's text is placed at its end
    * date, pushed down when the previous one is in the way, and joined to its bar
-   * by an elbow. On wide screens, details open in a card on the side so heights
-   * (and the scale) never change.
+   * by a curve. Details open in a dialog, so heights (and the scale) never change.
    */
   .career {
-    --rail: 6.25rem; /* room for the dates + the line */
+    --gap: 2.5rem; /* between the line and the text, where the curves are */
+    --rail: calc(4.75rem + var(--gap)); /* room for the dates + the line */
     --per-month: 16px;
     position: relative;
     display: flex;
@@ -320,11 +307,10 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
   .career::before {
     content: '';
     position: absolute;
-    left: calc(var(--rail) - 1.5rem);
+    left: calc(var(--rail) - var(--gap));
     top: 0;
     bottom: 0;
     width: 2px;
-    border-radius: 2px;
     background: rgb(var(--ink) / 0.07);
   }
   .career > :global(.mission) {
@@ -340,57 +326,53 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
     position: absolute;
     top: var(--top);
     left: var(--rail);
-    right: 0;
+    width: min(100% - var(--rail), 36rem);
     min-height: 0;
-  }
-  @media (min-width: 768px) {
-    .career.proportional > :global(.mission) {
-      right: calc(50% + 0.75rem);
-    }
   }
 
   /* the duration bar, at its true position */
   .career > :global(.mission)::after {
     content: '';
     position: absolute;
-    left: calc(-1.5rem - 1px - var(--lane, 0) * 7px);
+    left: calc(-1 * var(--gap) - 1px - var(--lane, 0) * 7px);
     top: var(--bar-offset, 0.5rem);
     width: 4px;
     height: var(--bar-h);
-    border-radius: 99px;
-    background: linear-gradient(rgb(var(--teal)), rgb(var(--violet) / 0.8));
+    background: rgb(var(--accent));
     opacity: 0.55;
     transition: opacity 0.2s;
   }
-  /* elbow from the top of the bar to the mission title */
+  /* S-curve from the top of the bar to the mission title, stretched to fit */
   .career.proportional > :global(.mission)::before {
     content: '';
     position: absolute;
-    left: calc(-1.5rem + 5px);
+    left: calc(-1 * var(--gap) + 3px);
     top: var(--bar-offset);
-    width: calc(1.5rem - 11px);
-    height: calc(1.15rem - var(--bar-offset));
-    border-top: 1.5px dashed rgb(var(--teal) / 0.7);
-    border-right: 1.5px dashed rgb(var(--teal) / 0.7);
-    border-top-right-radius: 6px;
+    width: calc(var(--gap) - 9px);
+    height: calc(1.35rem - var(--bar-offset));
+    background: rgb(var(--accent) / 0.8);
+    --curve: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 3C60 3 40 97 100 97' fill='none' stroke='%23000' stroke-width='1.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+    -webkit-mask: var(--curve) 0 0 / 100% 100% no-repeat;
+    mask: var(--curve) 0 0 / 100% 100% no-repeat;
   }
-  .career > :global(.mission:has(> details:hover))::after,
-  .career > :global(.mission:has(> details[open]))::after {
+  .career > :global(.mission:has(> .head:hover))::after,
+  .career > :global(.mission:has(> dialog[open]))::after {
     opacity: 1;
   }
 
   /* end and start dates, left of the line, at their true position */
-  .career > :global(.mission) > :global(details) > :global(summary) > :global(.mission-span) {
+  .career > :global(.mission) > :global(.head) > :global(.mission-span) {
     display: block;
     position: absolute;
     left: calc(-1 * var(--rail));
     top: var(--bar-offset, 0.5rem);
-    width: calc(var(--rail) - 2.5rem);
+    width: calc(var(--rail) - var(--gap) - 1rem);
     height: var(--bar-h);
     text-align: right;
     white-space: nowrap;
     font: 500 var(--date-size, 11.5px) / 1 var(--font-mono);
-    color: rgb(var(--dim));
+    font-variation-settings: 'MONO' 1;
+    color: rgb(var(--muted));
   }
   .career :global(.mission-span) > :global(span) {
     position: absolute;
@@ -407,60 +389,19 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
   .career :global(.mission-span) > :global([hidden]) {
     display: none;
   }
-  .career > :global(.mission) > :global(details[open]) > :global(summary) > :global(.mission-span) > :global(.end),
-  .career > :global(.mission) > :global(details:hover) > :global(summary) > :global(.mission-span) > :global(.end) {
-    color: rgb(var(--teal));
+  .career > :global(.mission:has(> dialog[open])) > :global(.head) > :global(.mission-span) > :global(.end),
+  .career > :global(.mission) > :global(.head:hover) > :global(.mission-span) > :global(.end) {
+    color: rgb(var(--accent));
   }
   /* top-level dates live on the timeline, not in the subtitle */
-  .career > :global(.mission) > :global(details) > :global(summary) :global(.sub-dates) {
+  .career > :global(.mission) > :global(.head) :global(.sub-dates) {
     display: none;
-  }
-
-  /*
-   * Wide screens: details in a card on the right half. The card styles apply
-   * whether open or not, and the inline accordion animation is turned off, so
-   * closing never shows the content collapsing under the title.
-   */
-  @media (min-width: 768px) {
-    .career.proportional :global(details)::details-content {
-      transition: none;
-    }
-    .career.proportional :global(details > .body) {
-      position: absolute;
-      z-index: 5;
-      left: calc(100% + 1.5rem);
-      width: calc(var(--career-w) / 2 - 0.75rem);
-      margin-top: -2.6rem;
-      border-radius: 16px;
-      border: 1px solid rgb(var(--teal) / 0.3);
-      background: rgb(var(--bg));
-      box-shadow: 0 24px 60px -28px rgb(0 0 0 / 0.7);
-      max-height: min(75vh, 40rem);
-      overflow: auto;
-      overscroll-behavior: contain;
-    }
-    .career.proportional :global(details > .body > .inner) {
-      padding: 1.1rem 1.25rem 1.25rem;
-    }
-    .career.proportional :global(details[open] > .body) {
-      animation: xp-card-in 0.22s ease-out;
-    }
-  }
-  @keyframes xp-card-in {
-    from {
-      opacity: 0;
-      translate: 8px 0;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .career.proportional :global(details[open] > .body) {
-      animation: none;
-    }
   }
 
   @media (max-width: 640px) {
     .career {
-      --rail: 5.6rem;
+      --gap: 1.75rem;
+      --rail: calc(4.1rem + var(--gap));
       --date-size: 10.5px;
       --per-month: 14px;
     }
@@ -477,7 +418,6 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
     const items = [...root.querySelectorAll<HTMLElement>(':scope > .mission[data-to]')];
     if (!items.length) return;
     root.classList.add('proportional');
-    root.style.setProperty('--career-w', `${root.clientWidth}px`);
     const perMonth = parseFloat(getComputedStyle(root).getPropertyValue('--per-month')) || 12;
     const last = Math.max(...items.map((it) => +it.dataset.to! + 1));
     const y = (month: number) => (last - month) * perMonth;
@@ -512,12 +452,7 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
       if (!label.el.hidden) free = label.y + LABEL;
     }
 
-    // room for the axis, the missions and an open side card
-    let height = Math.max(bottom, y(Math.min(...items.map((it) => +it.dataset.from!))));
-    const rootTop = root.getBoundingClientRect().top;
-    for (const card of root.querySelectorAll<HTMLElement>('details[open] > .body')) {
-      if (getComputedStyle(card).position === 'absolute') height = Math.max(height, card.getBoundingClientRect().bottom - rootTop);
-    }
+    const height = Math.max(bottom, y(Math.min(...items.map((it) => +it.dataset.from!))));
     root.style.setProperty('--height', `${height}px`);
   }
 
@@ -551,20 +486,15 @@ const CV_PDF = encodeURI('/CV ECHARIF Samy - Lead Full Stack Developer.pdf');
     };
     const observer = new ResizeObserver(schedule);
     observer.observe(root);
-    for (const el of root.querySelectorAll('.mission, details > .body')) observer.observe(el);
+    for (const el of root.querySelectorAll('.mission')) observer.observe(el);
 
-    // One side card at a time (wide screens).
-    root.addEventListener(
-      'toggle',
-      (event) => {
-        const opened = event.target as HTMLDetailsElement;
-        if (opened.open && matchMedia('(min-width: 768px)').matches) {
-          for (const other of root.querySelectorAll<HTMLDetailsElement>('details[open]')) if (other !== opened) other.open = false;
-        }
-        schedule();
-      },
-      true,
-    );
+    root.addEventListener('click', (event) => {
+      const target = event.target as Element;
+      const head = target.closest('.head');
+      if (head) (head.nextElementSibling as HTMLDialogElement).showModal();
+      // the close button, or the backdrop (the dialog itself, outside its content)
+      else if (target.matches('dialog') || target.closest('[data-close]')) target.closest('dialog')?.close();
+    });
     document.addEventListener('astro:before-swap', () => observer.disconnect(), { once: true });
     layout(root); // right away, so the page never shows the plain list first
   }

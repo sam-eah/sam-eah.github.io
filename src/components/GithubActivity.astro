@@ -1,0 +1,180 @@
+---
+/** A year of GitHub contributions and the latest public commits, as of the last build. */
+import { getActivity } from '~/lib/github';
+
+const shortDate = (date: Date) => date.toLocaleDateString('en-us', { month: 'short', day: 'numeric' });
+const { calendar, commits } = await getActivity();
+
+const STEP = 12; // px between two squares, in the viewBox
+const days = calendar?.days ?? [];
+// columns are weeks, starting on Sunday
+const offset = days.length ? new Date(days[0].date).getUTCDay() : 0;
+const cells = days.map((day, i) => ({ ...day, x: Math.floor((i + offset) / 7), y: (i + offset) % 7 }));
+const weeks = cells.length ? cells.at(-1)!.x + 1 : 0;
+const months = cells
+  .filter((cell) => cell.date.endsWith('-01') && cell.x < weeks - 2)
+  .map((cell) => ({
+    left: `${(cell.x / weeks) * 100}%`,
+    name: new Date(cell.date).toLocaleDateString('en-us', { month: 'short', timeZone: 'UTC' }),
+  }));
+---
+
+<section class="mt-16">
+  <div class="mb-5 flex items-baseline justify-between gap-4">
+    <h2 class="section-title">Activity</h2>
+    <a class="link" href="https://github.com/sam-eah" target="_blank" rel="noopener">GitHub</a>
+  </div>
+  {calendar && (
+    <figure class="graph">
+      <div class="months" aria-hidden="true">
+        {months.map((month) => <span style={`left:${month.left}`}>{month.name}</span>)}
+      </div>
+      <svg
+        viewBox={`0 0 ${weeks * STEP - 2} ${7 * STEP - 2}`}
+        role="img"
+        aria-label={`${calendar.total} GitHub contributions in the last year`}
+      >
+        {cells.map(({ x, y, level }) => (
+          <rect class={`l${level}`} x={x * STEP} y={y * STEP} width="10" height="10" />
+        ))}
+      </svg>
+    </figure>
+  )}
+  {commits?.length ? (
+    <details>
+      <summary>
+        {calendar && <span class="meta">{calendar.total} contributions<span class="max-sm:hidden"> in the last year</span></span>}
+        <span class="toggle">
+          Latest commits
+          <span class="plus">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path class="bar" d="M12 5v14" />
+            </svg>
+          </span>
+        </span>
+      </summary>
+      <ul>
+        {commits.map((commit) => (
+          <li>
+            <a href={commit.url} target="_blank" rel="noopener" title={commit.message}>
+              <time class="meta" datetime={commit.date.toISOString()}>{shortDate(commit.date)}</time>
+              <span class="message">{commit.message}</span>
+              <span class="meta">{commit.repo}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  ) : (
+    calendar && <p class="meta mt-3">{calendar.total} contributions in the last year</p>
+  )}
+</section>
+
+<style>
+  .months {
+    position: relative;
+    height: 1.25rem;
+  }
+  .months span {
+    position: absolute;
+  }
+  .months,
+  .meta {
+    font: 400 12px/1.4 var(--font-mono);
+    font-variation-settings: 'MONO' 1;
+    color: rgb(var(--muted));
+  }
+  .graph svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    fill: rgb(var(--accent));
+  }
+  .l0 {
+    fill: rgb(var(--ink) / 0.07);
+  }
+  .l1 {
+    fill-opacity: 0.3;
+  }
+  .l2 {
+    fill-opacity: 0.5;
+  }
+  .l3 {
+    fill-opacity: 0.75;
+  }
+  summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: 0.75rem;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  .toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-left: auto;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: rgb(var(--ink));
+  }
+  .plus {
+    color: rgb(var(--accent));
+  }
+  summary:hover .toggle {
+    color: rgb(var(--accent));
+  }
+  [open] .bar {
+    display: none;
+  }
+  ul {
+    margin-top: 0.75rem;
+    border-top: 1px solid rgb(var(--border));
+  }
+  li {
+    border-bottom: 1px solid rgb(var(--border));
+  }
+  li a {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+    gap: 0 1rem;
+    align-items: baseline;
+    padding: 0.55rem 0;
+  }
+  .message {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14.5px;
+    color: rgb(var(--ink));
+  }
+  a:hover .message {
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--accent));
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 640px) {
+    .months {
+      font-size: 10px;
+    }
+    /* date and repository above the message, which may take two lines */
+    li a {
+      grid-template-columns: 1fr auto;
+    }
+    .message {
+      display: -webkit-box;
+      grid-area: 2 / 1 / auto / -1;
+      white-space: normal;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+    }
+  }
+</style>

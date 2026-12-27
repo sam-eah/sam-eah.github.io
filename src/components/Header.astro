@@ -15,11 +15,11 @@ const searchIndex = (await getPosts()).map((post) => ({
 <header class="site-header">
   <nav class="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-5 sm:gap-4 sm:px-8">
     <a href="/" class="group flex items-center gap-3" aria-label="Home">
-      <span class="logo-ring shrink-0">
-        <img src="/favicon-32x32.png" alt="" width="32" height="32" class="h-8 w-8 rounded-full" />
+      <span class="shrink-0 bg-[rgb(var(--apricot))]">
+        <img src="/android-chrome-192x192.png" alt="" width="36" height="36" class="h-9 w-9" />
       </span>
-      <span class="whitespace-nowrap text-[15px] font-semibold tracking-tight text-ink max-sm:sr-only">
-        {SITE_TITLE}<span class="accent">.</span>
+      <span class="whitespace-nowrap text-[15px] font-bold tracking-tight text-ink max-sm:sr-only">
+        {SITE_TITLE}
       </span>
     </a>
 
@@ -72,9 +72,7 @@ const searchIndex = (await getPosts()).map((post) => ({
     top: 0;
     z-index: 20;
     height: var(--header-h);
-    background: rgb(var(--bg) / 0.72);
-    backdrop-filter: blur(16px) saturate(150%);
-    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    background: rgb(var(--bg));
     border-bottom: 1px solid rgb(var(--border));
     /* the header stays put while the page underneath transitions */
     view-transition-name: site-header;
@@ -88,18 +86,6 @@ const searchIndex = (await getPosts()).map((post) => ({
     .site-header {
       transition: none;
     }
-  }
-  .logo-ring {
-    display: grid;
-    place-items: center;
-    padding: 2px;
-    border-radius: 999px;
-    background: var(--grad);
-    box-shadow: 0 0 18px rgb(var(--teal) / 0.35);
-    transition: box-shadow 0.25s;
-  }
-  a:hover .logo-ring {
-    box-shadow: 0 0 26px rgb(var(--teal) / 0.6);
   }
 </style>
 

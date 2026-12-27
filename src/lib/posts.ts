@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { getCollection, type CollectionEntry } from 'astro:content';
 
 export type Post = CollectionEntry<'blog'>;
@@ -48,6 +50,16 @@ export function isArchived(post: Post, years = 3): boolean {
   return (post.data.updatedDate ?? post.data.pubDate) < limit;
 }
 
+/**
+ * SVG source of a drawn cover, or null for other images. Inlined so its colors
+ * follow the theme and its parts react to hover.
+ */
+export function inlineCover(post: Post): string | null {
+  const { heroImage } = post.data;
+  if (!heroImage?.startsWith('/covers/') || !heroImage.endsWith('.svg')) return null;
+  return fs.readFileSync(path.join(process.cwd(), 'public', heroImage), 'utf-8');
+}
+
 /** Display names for tag slugs (unknown slugs are shown as-is). */
 const TAG_LABELS: Record<string, string> = {
   api: 'APIs',
@@ -77,6 +89,23 @@ export function tagCounts(posts: Post[]): [string, number][] {
   const counts = new Map<string, number>();
   for (const post of posts) for (const tag of post.data.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1] || tagLabel(a[0]).localeCompare(tagLabel(b[0])));
+}
+
+/**
+ * Color of a post's image frame (`.topic-*` in tailwind.css), from its first tag.
+ * Purely decorative: readers browse by tag.
+ */
+const TOPICS = {
+  interfaces: ['angular', 'frontend', 'nuxt', 'performance', 'react', 'state', 'svelte', 'ux'],
+  cloud: ['aws', 'devops', 'terraform'],
+  services: ['api', 'architecture', 'backend', 'postgres', 'python', 'typescript'],
+  maps: ['gis'],
+};
+export type Topic = keyof typeof TOPICS;
+
+export function topicOf(post: Post): Topic {
+  const topics = Object.keys(TOPICS) as Topic[];
+  return topics.find((id) => TOPICS[id].includes(post.data.tags[0])) ?? 'interfaces';
 }
 
 /** View-transition names shared by a post's card and its page. */

@@ -15,7 +15,8 @@ export default defineConfig({
   integrations: [svelte(), sitemap()],
   markdown: {
     shikiConfig: {
-      theme: 'tokyo-night',
+      // colors come from the --astro-code-* variables in tailwind.css
+      theme: 'css-variables',
     },
   },
   vite: {

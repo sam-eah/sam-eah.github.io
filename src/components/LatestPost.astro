@@ -1,0 +1,77 @@
+---
+import FormattedDate from './FormattedDate.astro';
+import { inlineCover, readingTime, summary, tagLabel, topicOf, vt, type Post } from '~/lib/posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { title, pubDate, heroImage = '/old_computer.png', tags } = post.data;
+const cover = inlineCover(post);
+---
+
+<a href={`/blog/${post.id}/`} class:list={['latest', `topic-${topicOf(post)}`]}>
+  <div class="media">
+    {
+      cover ? (
+        <div class="cover" transition:name={vt(post, 'img')} set:html={cover} />
+      ) : (
+        <img src={heroImage} alt="" width={720} height={360} transition:name={vt(post, 'img')} />
+      )
+    }
+  </div>
+  <div class="body">
+    <h3 class="title" transition:name={vt(post, 'title')}>{title}</h3>
+    <p class="leading-relaxed text-muted">{summary(post)}</p>
+    <p class="font-mono text-[13px] leading-relaxed text-muted">
+      <FormattedDate date={pubDate} transition:name={vt(post, 'date')} />, {readingTime(post)} min<br />
+      {tags.map((tag) => tagLabel(tag)).join(', ')}
+    </p>
+  </div>
+</a>
+
+<style>
+  .latest {
+    display: grid;
+    background: rgb(var(--panel));
+  }
+  .media {
+    display: grid;
+    align-items: center;
+    padding: clamp(1rem, 4vw, 2.5rem);
+    background: rgb(var(--topic));
+  }
+  .media:has(.cover) {
+    padding: 0;
+    background: none;
+  }
+  .media img {
+    width: 100%;
+    height: auto;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+  }
+  .title {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .latest:hover .title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+  @media (min-width: 768px) {
+    .latest {
+      grid-template-columns: 55fr 45fr;
+    }
+  }
+</style>
