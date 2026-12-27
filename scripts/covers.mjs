@@ -1194,6 +1194,61 @@ covers['queryparams'] = () => {
   );
 };
 
+covers['reactivly-live-queries'] = () => {
+  const client = (y, color, search, rows) =>
+    box(930, y, 180, 74, color, { fo: 0.08 }) +
+    rect(944, y + 12, 152, 20, { fill: C.ink, fo: 0.03 }) +
+    text(952, y + 26, search, { size: 11.5, fill: C.text, mono: true }) +
+    rows.map((w, i) => skel(944, y + 42 + i * 14, w, { fill: C.text, o: 0.35, h: 7 })).join('');
+  const query = (y, color, arg) => box(530, y, 250, 84, color, { title: `searchItems(${arg})`, sub: '1 query, shared' });
+  return frame(
+    'rx',
+    [
+      hl(
+        1,
+        C.amber,
+        pill(90, 130, 250, "INSERT INTO items …", C.amber, { h: 40, size: 14 }),
+        wire('M215 170 V236', C.amber),
+      ),
+      hl(
+        2,
+        C.green,
+        cyl(215, 250, 190, 150, C.green, 'Postgres', 'items'),
+        wire('M310 320 C420 320 420 182 530 182', C.green),
+        wire('M310 340 C420 340 420 402 530 402', C.green),
+        pill(372, 280, 104, 'NOTIFY', C.green),
+      ),
+      hl(
+        3,
+        C.violet,
+        query(140, C.violet, '"lamp"'),
+        wire('M780 182 C860 182 860 107 930 107', C.violet),
+        wire('M780 182 C860 182 860 201 930 201', C.violet),
+        client(70, C.violet, 'lamp', [120, 96]),
+        client(164, C.violet, 'lamp', [120, 96]),
+      ),
+      hl(
+        4,
+        C.blue,
+        query(360, C.blue, '""'),
+        wire('M780 402 C860 402 860 315 930 315', C.blue),
+        wire('M780 402 H930', C.blue),
+        wire('M780 402 C860 402 860 503 930 503', C.blue),
+        client(278, C.blue, 'search…', [130, 88]),
+        client(372, C.blue, 'search…', [130, 88]),
+        client(466, C.blue, 'search…', [130, 88]),
+      ),
+    ],
+    [
+      'one write, one run per distinct query, every client up to date',
+      ['a write from anywhere: your app, a script, psql', C.amber],
+      ['a trigger notifies; only the queries that read the table run again', C.green],
+      ['same argument, same query: these clients share one run', C.violet],
+      ['another argument is another query, whatever the number of clients', C.blue],
+    ],
+  );
+};
+
 // ---------------------------------------------------------------- write files
 
 fs.mkdirSync(OG, { recursive: true });

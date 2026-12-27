@@ -208,3 +208,5 @@ It’s simple, maintainable, and a great MVP starting point. As your app grows, 
 * Smarter query deduplication for performance
 
 Start small, scale gradually — and let Postgres itself power your real-time backend.
+
+*Update: these next steps became a library. Read [Reactivly: live queries over tRPC and oRPC](/blog/reactivly-live-queries/).*
